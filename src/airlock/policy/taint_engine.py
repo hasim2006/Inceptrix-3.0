@@ -112,9 +112,14 @@ class TaintEngine:
             )
 
         if tool_name in SENSITIVE_SOURCES and tool_name not in EXFIL_SINKS:
+            next_taint = (
+                TaintState.HIGH_RISK
+                if current_taint == TaintState.HIGH_RISK
+                else TaintState.SENSITIVE_READ
+            )
             return PolicyDecision(
                 action=Decision.ALLOW,
-                next_taint=TaintState.SENSITIVE_READ,
+                next_taint=next_taint,
                 reason="Allowed sensitive read; session taint upgraded to SENSITIVE_READ",
             )
 

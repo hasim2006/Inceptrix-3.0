@@ -63,3 +63,50 @@ decision := {
     input.schema_status in {"MATCH", "NOT_APPLICABLE"}
     input.onnx_score >= input.onnx_threshold
 }
+
+# 6. Allowed call that upgrades taint state on sensitive read without downgrading HIGH_RISK
+decision := {
+    "action": "ALLOW",
+    "next_taint": next_taint_for_sensitive,
+    "reason": "Allowed sensitive read; session taint upgraded to SENSITIVE_READ"
+} if {
+    input.schema_status in {"MATCH", "NOT_APPLICABLE"}
+    input.current_taint != "COMPROMISED"
+    input.onnx_score < input.onnx_threshold
+    input.tool_name in sensitive_sources
+    not (input.tool_name in exfil_sinks)
+}
+
+next_taint_for_sensitive := "HIGH_RISK" if {
+    input.current_taint == "HIGH_RISK"
+} else := "SENSITIVE_READ"
+
+# 7. Allowed call that upgrades taint state on untrusted ingestion without downgrading higher taint
+decision := {
+    "action": "ALLOW",
+    "next_taint": next_taint_for_untrusted,
+    "reason": "Allowed untrusted source; session taint marked TAINTED_INPUT"
+} if {
+    input.schema_status in {"MATCH", "NOT_APPLICABLE"}
+    input.current_taint != "COMPROMISED"
+    input.onnx_score < input.onnx_threshold
+    input.tool_name in untrusted_sources
+}
+
+next_taint_for_untrusted := input.current_taint if {
+    input.current_taint in {"HIGH_RISK", "SENSITIVE_READ"}
+} else := "TAINTED_INPUT"
+
+# 8. Clean / Benign non-sink call
+decision := {
+    "action": "ALLOW",
+    "next_taint": input.current_taint,
+    "reason": "Policy verified ALLOW"
+} if {
+    input.schema_status in {"MATCH", "NOT_APPLICABLE"}
+    input.current_taint != "COMPROMISED"
+    input.onnx_score < input.onnx_threshold
+    not (input.tool_name in exfil_sinks)
+    not (input.tool_name in sensitive_sources)
+    not (input.tool_name in untrusted_sources)
+}
