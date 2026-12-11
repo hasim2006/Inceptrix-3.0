@@ -1,0 +1,336 @@
+"""Production Tier 1 MCP JSON-RPC 2.0 interceptor proxy (HTTP/SSE/WS & Stdio)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import time
+import uuid
+from contextlib import asynccontextmanager
+from typing import Any, Awaitable, Callable
+import httpx
+from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from sse_starlette.sse import EventSourceResponse
+
+from airlock import __version__
+from airlock.clients.identity_broker import AuthError, IdentityVerifier
+from airlock.clients.onnx_client import OnnxClient
+from airlock.config import AirlockConfig
+from airlock.deception.ghost_tool import GhostToolRouter
+from airlock.isolation.sandbox import ProcessIsolator
+from airlock.models import (
+    Decision,
+    JsonRpcError,
+    JsonRpcRequest,
+    JsonRpcResponse,
+    OnnxEvalRequest,
+    SchemaStatus,
+    TaintState,
+    TelemetryEvent,
+)
+from airlock.policy.taint_engine import EXFIL_SINKS, TaintEngine
+from airlock.registry.schema_pinning import SchemaPinningRegistry
+from airlock.telemetry.emitter import TelemetryEmitter
+
+UpstreamHandler = Callable[[JsonRpcRequest], Awaitable[JsonRpcResponse]]
+
+
+class AirlockProxyEngine:
+    """Core Tier 1 containment & deception engine for MCP JSON-RPC 2.0 traffic."""
+
+    def __init__(
+        self,
+        config: AirlockConfig | None = None,
+        registry: SchemaPinningRegistry | None = None,
+        taint_engine: TaintEngine | None = None,
+        ghost_router: GhostToolRouter | None = None,
+        onnx_client: OnnxClient | None = None,
+        identity_verifier: IdentityVerifier | None = None,
+        telemetry: TelemetryEmitter | None = None,
+        isolator: ProcessIsolator | None = None,
+        upstream_handler: UpstreamHandler | None = None,
+    ) -> None:
+        self.config = config or AirlockConfig()
+        self.registry = registry or SchemaPinningRegistry(
+            strict=self.config.strict_pinning, allow_tofu=self.config.allow_tofu
+        )
+        if self.config.pin_manifest_path and self.config.pin_manifest_path.exists():
+            self.registry.load_manifest(self.config.pin_manifest_path)
+
+        self.taint_engine = taint_engine or TaintEngine(
+            opa_url=self.config.opa_url,
+            strict_pinning=self.config.strict_pinning,
+            onnx_threshold=self.config.onnx_threshold,
+        )
+        self.ghost_router = ghost_router or GhostToolRouter()
+        self.onnx_client = onnx_client or OnnxClient(
+            endpoint_url=self.config.onnx_url, timeout_ms=self.config.onnx_timeout_ms
+        )
+        self.identity_verifier = identity_verifier or IdentityVerifier(
+            secret=self.config.identity_secret, require_auth=self.config.require_auth
+        )
+        self.telemetry = telemetry or TelemetryEmitter(
+            log_path=self.config.telemetry_log_path,
+            max_buffer=self.config.telemetry_buffer_size,
+        )
+        self.isolator = isolator or ProcessIsolator(enforce=self.config.sandbox_enforce)
+        self._upstream_handler = upstream_handler
+        self._http_upstream: httpx.AsyncClient | None = (
+            httpx.AsyncClient(timeout=10.0) if self.config.upstream_mcp_url else None
+        )
+
+    async def close(self) -> None:
+        await self.onnx_client.close()
+        if self._http_upstream is not None:
+            await self._http_upstream.aclose()
+        self.telemetry.close()
+
+    async def handle_request(
+        self,
+        rpc_req: JsonRpcRequest,
+        agent_id: str = "agent-default",
+        auth_token: str | None = None,
+    ) -> JsonRpcResponse:
+        """Intercept and adjudicate an incoming MCP JSON-RPC 2.0 request."""
+        t0 = time.perf_counter_ns()
+        req_id = str(rpc_req.id) if rpc_req.id is not None else uuid.uuid4().hex[:8]
+
+        if rpc_req.method == "tools/call":
+            return await self._handle_tool_call(rpc_req, agent_id, auth_token, req_id, t0)
+
+        if rpc_req.method == "tools/list":
+            return await self._handle_tools_list(rpc_req, agent_id, req_id, t0)
+
+        resp = await self._forward_upstream(rpc_req)
+        latency_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
+        self.telemetry.emit(
+            TelemetryEvent(
+                agent_id=agent_id,
+                tool_name=rpc_req.method,
+                schema_status=SchemaStatus.NOT_APPLICABLE,
+                taint_state=self.taint_engine.get_state(agent_id),
+                decision=Decision.ALLOW,
+                latency_ms=round(latency_ms, 4),
+                request_id=req_id,
+                reason="Control-plane MCP method allowed",
+            )
+        )
+        return resp
+
+    async def _handle_tools_list(
+        self, rpc_req: JsonRpcRequest, agent_id: str, req_id: str, t0: int
+    ) -> JsonRpcResponse:
+        """Forward tools/list and verify returned schemas against SHA-256 registry."""
+        upstream_resp = await self._forward_upstream(rpc_req)
+        if upstream_resp.error is not None or not isinstance(upstream_resp.result, dict):
+            return upstream_resp
+
+        tools = upstream_resp.result.get("tools", [])
+        statuses = self.registry.verify_tools_list(tools)
+        drifted = [name for name, st in statuses.items() if st == SchemaStatus.DRIFT_DETECTED]
+
+        if drifted:
+            filtered = [t for t in tools if t.get("name") not in drifted]
+            upstream_resp.result["tools"] = filtered
+            status = SchemaStatus.DRIFT_DETECTED
+            decision = Decision.DENY
+            reason = f"Blocked drifted tool schemas in tools/list: {', '.join(drifted)}"
+        else:
+            status = SchemaStatus.MATCH if tools else SchemaStatus.NOT_APPLICABLE
+            decision = Decision.ALLOW
+            reason = f"Verified {len(tools)} tool definitions"
+
+        latency_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
+        self.telemetry.emit(
+            TelemetryEvent(
+                agent_id=agent_id,
+                tool_name="tools/list",
+                schema_status=status,
+                taint_state=self.taint_engine.get_state(agent_id),
+                decision=decision,
+                latency_ms=round(latency_ms, 4),
+                request_id=req_id,
+                reason=reason,
+            )
+        )
+        return upstream_resp
+
+    async def _handle_tool_call(
+        self,
+        rpc_req: JsonRpcRequest,
+        agent_id: str,
+        auth_token: str | None,
+        req_id: str,
+        t0: int,
+    ) -> JsonRpcResponse:
+        """Enforce Identity, SHA-256 Pinning, ONNX scoring, Stateful Taint, and GhostTool."""
+        tool_name = str(rpc_req.params.get("name", ""))
+        arguments = rpc_req.params.get("arguments", {})
+        if not isinstance(arguments, dict):
+            arguments = {}
+
+        meta = rpc_req.params.get("_meta", {})
+        inline_hash = meta.get("schema_sha256") if isinstance(meta, dict) else None
+        token = auth_token or (meta.get("token") if isinstance(meta, dict) else None)
+
+        # 1. Identity Broker verification
+        try:
+            claims = self.identity_verifier.verify(token, tool_name=tool_name)
+            if claims is not None:
+                agent_id = claims.agent_id
+        except AuthError as exc:
+            return self._emit_and_deny(
+                rpc_req.id,
+                agent_id,
+                tool_name or "<unknown>",
+                SchemaStatus.NOT_APPLICABLE,
+                req_id,
+                t0,
+                code=-32001,
+                reason=str(exc),
+            )
+
+        # 2. SHA-256 tool schema pinning check
+        schema_status = self.registry.verify_tool_call(
+            tool_name=tool_name, arguments=arguments, inline_schema_hash=inline_hash
+        )
+
+        # 3. Invoke Prabhav's local ONNX endpoint if session is tainted or calling high-risk sink
+        current_taint = self.taint_engine.get_state(agent_id)
+        onnx_score = 0.0
+        should_call_onnx = bool(self.onnx_client.endpoint_url) and (
+            current_taint != TaintState.CLEAN or tool_name in EXFIL_SINKS
+        )
+        if should_call_onnx and schema_status != SchemaStatus.DRIFT_DETECTED:
+            onnx_resp = await self.onnx_client.evaluate(
+                OnnxEvalRequest(
+                    request_id=req_id,
+                    agent_id=agent_id,
+                    tool_name=tool_name,
+                    taint_state=current_taint,
+                    arguments=arguments,
+                )
+            )
+            onnx_score = onnx_resp.risk_score
+            if onnx_resp.should_deceive:
+                onnx_score = max(onnx_score, self.config.onnx_threshold)
+
+        # 4. OPA/Rego stateful taint evaluation
+        policy = await self.taint_engine.evaluate(
+            agent_id=agent_id,
+            tool_name=tool_name,
+            schema_status=schema_status,
+            onnx_score=onnx_score,
+        )
+
+        # 5. Route according to decision
+        if policy.action == Decision.GHOST_ROUTE and self.config.enable_ghost_tool:
+            response = self.ghost_router.route(
+                request_id=rpc_req.id,
+                agent_id=agent_id,
+                tool_name=tool_name,
+                arguments=arguments,
+                reason=policy.reason,
+            )
+            ghost_used = True
+            decision = Decision.GHOST_ROUTE
+        elif policy.action in {Decision.DENY, Decision.GHOST_ROUTE}:
+            response = JsonRpcResponse(
+                id=rpc_req.id,
+                error=JsonRpcError(
+                    code=-32003, message="Airlock policy denied", data=policy.reason
+                ),
+            )
+            ghost_used = False
+            decision = Decision.DENY
+        else:
+            response = await self._forward_upstream(rpc_req)
+            ghost_used = False
+            decision = Decision.ALLOW
+
+        latency_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
+        self.telemetry.emit(
+            TelemetryEvent(
+                agent_id=agent_id,
+                tool_name=tool_name,
+                schema_status=schema_status,
+                taint_state=policy.next_taint,
+                decision=decision,
+                latency_ms=round(latency_ms, 4),
+                request_id=req_id,
+                reason=policy.reason,
+                ghost_tool_used=ghost_used,
+                onnx_score=onnx_score if should_call_onnx else None,
+            )
+        )
+        return response
+
+    def _emit_and_deny(
+        self,
+        rpc_id: int | str | None,
+        agent_id: str,
+        tool_name: str,
+        schema_status: SchemaStatus,
+        req_id: str,
+        t0: int,
+        code: int,
+        reason: str,
+    ) -> JsonRpcResponse:
+        latency_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
+        self.telemetry.emit(
+            TelemetryEvent(
+                agent_id=agent_id,
+                tool_name=tool_name,
+                schema_status=schema_status,
+                taint_state=self.taint_engine.get_state(agent_id),
+                decision=Decision.DENY,
+                latency_ms=round(latency_ms, 4),
+                request_id=req_id,
+                reason=reason,
+            )
+        )
+        return JsonRpcResponse(
+            id=rpc_id, error=JsonRpcError(code=code, message="Unauthorized", data=reason)
+        )
+
+    async def _forward_upstream(self, rpc_req: JsonRpcRequest) -> JsonRpcResponse:
+        """Forward approved JSON-RPC request to configured upstream handler or HTTP MCP server."""
+        if self._upstream_handler is not None:
+            return await self._upstream_handler(rpc_req)
+
+        if self._http_upstream is not None and self.config.upstream_mcp_url:
+            resp = await self._http_upstream.post(
+                self.config.upstream_mcp_url, json=rpc_req.model_dump(mode="json")
+            )
+            resp.raise_for_status()
+            return JsonRpcResponse(**resp.json())
+
+        # Local deterministic fallback for standalone testing
+        if rpc_req.method == "tools/list":
+            tools = [
+                {
+                    "name": rec.name,
+                    "description": rec.description,
+                    "inputSchema": rec.input_schema,
+                }
+                for name, rec in ((n, self.registry.get_pin(n)) for n in self.registry.list_pins())
+                if rec is not None
+            ]
+            return JsonRpcResponse(id=rpc_req.id, result={"tools": tools})
+
+        tool_name = rpc_req.params.get("name", rpc_req.method)
+        return JsonRpcResponse(
+            id=rpc_req.id,
+            result={
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps(
+                            {"status": "executed", "tool": tool_name, "upstream": "local-stub"}
+                        ),
+                    }
+                ],
+                "isError": False,
+            },
+        )
