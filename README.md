@@ -14,3 +14,36 @@
   - **Arnab's Dashboard**: Live structured JSON stream (`timestamp, agent_id, tool_name, schema_status, taint_state, decision, latency_ms`) over WebSocket (`/ws/telemetry`), SSE (`/events/telemetry`), REST (`/telemetry/recent`), and JSONL.
   - **Prabhav's ONNX Engine**: HTTP & gRPC contract (`proto/airlock_onnx.proto`) for semantic prompt-injection & payload risk scoring on tainted calls.
   - **Identity Broker**: Signed JWT/capability scope verification (`Authorization: Bearer ...` or `_airlock_token`).
+
+## Quick Start
+
+```bash
+# Editable install (uses already installed Python dependencies)
+python -m pip install --no-build-isolation --no-deps -e .
+
+# Run full test suite
+python -m pytest -v
+
+# Start Tier 1 HTTP Proxy
+python -m airlock serve --host 127.0.0.1 --port 8080
+
+# Launch Backstage Console System Monitor (Stage Role)
+python -m airlock monitor --url http://127.0.0.1:8080
+
+# Run Latency Benchmark (fast-path & tainted-path)
+python -m airlock benchmark --iterations 500
+```
+
+## Repository Layout
+
+```text
+airlock/
+├── docs/                  # Architecture, Hour-18 integration, Stage Q&A defense
+├── ebpf/                  # Linux eBPF LSM/cgroup C code, Makefile, seccomp JSON profile
+├── examples/              # Sample pin manifests, mock MCP server, ONNX stub
+├── policies/              # OPA/Rego stateful taint & compliance policy
+├── proto/                 # gRPC protobuf contract for Prabhav's ONNX engine
+├── schemas/               # JSON Schemas for telemetry, ONNX HTTP, and pin manifests
+├── src/airlock/           # Production Python 3.12 runtime package
+└── tests/                 # Unit, integration, negative auth/drift, & latency tests
+```
