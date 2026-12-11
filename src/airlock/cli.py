@@ -84,3 +84,107 @@ def pin(
     for name, digest in reg.list_pins().items():
         table.add_row(name, digest)
     console.print(table)
+
+
+@app.command("sandbox-check")
+def sandbox_check() -> None:
+    """Inspect Linux eBPF/seccomp/RLIMIT kernel containment readiness."""
+    posture = ProcessIsolator().inspect_posture()
+    console.print_json(json.dumps(posture.to_dict()))
+
+
+@app.command()
+def benchmark(
+    iterations: int = typer.Option(500, help="Number of fast-path tool calls to benchmark"),
+    manifest: Path = typer.Option(Path("examples/pin_manifest.json"), help="Pin manifest"),
+) -> None:
+    """Measure Tier 1 proxy fast-path latency (p50, p95, p99) in-process."""
+
+    async def _run() -> list[float]:
+        cfg = AirlockConfig(
+            pin_manifest_path=manifest if manifest.exists() else None,
+            telemetry_log_path=Path("logs/benchmark_telemetry.jsonl"),
+        )
+        engine = AirlockProxyEngine(config=cfg)
+        latencies: list[float] = []
+        try:
+            for i in range(iterations):
+                req = JsonRpcRequest(
+                    id=i,
+                    method="tools/call",
+                    params={"name": "calculator_add", "arguments": {"a": i, "b": 1}},
+                )
+                t0 = time.perf_counter_ns()
+                await engine.handle_request(req, agent_id="bench-agent")
+                latencies.append((time.perf_counter_ns() - t0) / 1_000_000.0)
+        finally:
+            await engine.close()
+        return latencies
+
+    results = asyncio.run(_run())
+    results.sort()
+    p50 = statistics.median(results)
+    p95 = results[int(0.95 * len(results)) - 1]
+    p99 = results[int(0.99 * len(results)) - 1]
+    console.print(
+        Panel.fit(
+            f"[bold green]Airlock Tier 1 Fast-Path Benchmark ({iterations} calls)[/bold green]\n"
+            f"p50: [cyan]{p50:.3f} ms[/cyan] | "
+            f"p95: [yellow]{p95:.3f} ms[/yellow] | "
+            f"p99: [magenta]{p99:.3f} ms[/magenta]",
+            title="INCEPTRIX 3.0 Latency Gate",
+        )
+    )
+
+
+@app.command()
+def monitor(
+    url: str = typer.Option("http://127.0.0.1:8080", help="Airlock HTTP proxy URL"),
+    refresh_s: float = typer.Option(0.5, help="Poll interval seconds"),
+) -> None:
+    """Backstage live system console monitor for Hasim's Stage Role."""
+
+    def _render(events: list[dict], ready_info: dict) -> Table:
+        iso = ready_info.get("isolation", {})
+        title = (
+            f"AIRLOCK LIVE MONITOR | Isolation: {iso.get('mode', 'UNKNOWN')} | "
+            f"Pinned: {ready_info.get('pinned_tools', 0)}"
+        )
+        table = Table(title=title, expand=True)
+        table.add_column("Timestamp", style="dim", width=22)
+        table.add_column("Agent", style="cyan", width=16)
+        table.add_column("Tool", style="white", width=16)
+        table.add_column("Schema", width=14)
+        table.add_column("Taint", width=15)
+        table.add_column("Decision", width=13)
+        table.add_column("Latency", justify="right", width=10)
+
+        for ev in reversed(events[-15:]):
+            dec = ev.get("decision", "")
+            dec_style = (
+                "bold green"
+                if dec == "ALLOW"
+                else ("bold magenta" if dec == "GHOST_ROUTE" else "bold red")
+            )
+            table.add_row(
+                str(ev.get("timestamp", ""))[:19],
+                str(ev.get("agent_id", "")),
+                str(ev.get("tool_name", "")),
+                str(ev.get("schema_status", "")),
+                str(ev.get("taint_state", "")),
+                f"[{dec_style}]{dec}[/{dec_style}]",
+                f"{ev.get('latency_ms', 0.0):.3f} ms",
+            )
+        return table
+
+    with httpx.Client(timeout=2.0) as client, Live(console=console, refresh_per_second=4) as live:
+        while True:
+            try:
+                ready_info = client.get(f"{url.rstrip('/')}/ready").json()
+                events = client.get(f"{url.rstrip('/')}/telemetry/recent?limit=25").json().get(
+                    "events", []
+                )
+                live.update(_render(events, ready_info))
+            except Exception as exc:
+                live.update(Panel(f"[red]Waiting for Airlock proxy at {url}: {exc}[/red]"))
+            time.sleep(refresh_s)
