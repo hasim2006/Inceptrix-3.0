@@ -58,7 +58,7 @@ class JsonRpcResponse(BaseModel):
 
 
 class TelemetryEvent(BaseModel):
-    """Handoff telemetry event emitted to Arnab's dashboard and JSONL sink."""
+    """Handoff telemetry event emitted to live subscribers and JSONL sink."""
 
     timestamp: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -76,7 +76,7 @@ class TelemetryEvent(BaseModel):
 
 
 class OnnxEvalRequest(BaseModel):
-    """Contract sent to Prabhav's local ONNX inference endpoint."""
+    """Contract sent to the local ONNX inference endpoint."""
 
     request_id: str
     agent_id: str
@@ -87,7 +87,7 @@ class OnnxEvalRequest(BaseModel):
 
 
 class OnnxEvalResponse(BaseModel):
-    """Response received from Prabhav's local ONNX inference endpoint."""
+    """Response received from the local ONNX inference endpoint."""
 
     request_id: str
     risk_score: float = Field(ge=0.0, le=1.0)

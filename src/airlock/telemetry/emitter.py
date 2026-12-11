@@ -1,4 +1,4 @@
-"""Sub-millisecond non-blocking JSON telemetry emitter for Arnab's dashboard & JSONL sink."""
+"""Sub-millisecond non-blocking JSON telemetry emitter for live dashboard & JSONL sink."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""CLI & Backstage Console System Monitor (Stage Role) for Airlock."""
+"""CLI and live terminal monitor for Airlock."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def serve(
     manifest: Optional[Path] = typer.Option(
         Path("manifests/pin_manifest.json"), help="SHA-256 tool pin manifest"
     ),
-    onnx_url: Optional[str] = typer.Option(None, help="Prabhav's local ONNX endpoint URL"),
+    onnx_url: Optional[str] = typer.Option(None, help="Local ONNX endpoint URL"),
     opa_url: Optional[str] = typer.Option(None, help="External OPA REST endpoint URL"),
     strict_pinning: bool = typer.Option(True, help="Reject unpinned tools"),
 ) -> None:
@@ -142,7 +142,7 @@ def monitor(
     url: str = typer.Option("http://127.0.0.1:8080", help="Airlock HTTP proxy URL"),
     refresh_s: float = typer.Option(0.5, help="Poll interval seconds"),
 ) -> None:
-    """Backstage live system console monitor for Hasim's Stage Role."""
+    """Live terminal system telemetry monitor."""
 
     def _render(events: list[dict], ready_info: dict) -> Table:
         iso = ready_info.get("isolation", {})

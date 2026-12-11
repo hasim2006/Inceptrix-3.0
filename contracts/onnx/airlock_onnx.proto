@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package airlock.onnx.v1;
 
-// gRPC service implemented by Prabhav's local ONNX inference engine
-// and invoked by Hasim's Tier 1 Airlock Proxy for tainted/risky payloads.
+// gRPC service implemented by the local ONNX inference engine
+// and invoked by the Tier 1 Airlock Proxy for tainted/risky payloads.
 service OnnxRiskService {
   rpc EvaluatePayload (EvaluateRequest) returns (EvaluateResponse);
   rpc HealthCheck (HealthRequest) returns (HealthResponse);

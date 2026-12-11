@@ -106,7 +106,7 @@ def test_http_proxy_end_to_end_and_telemetry_schema(tmp_path: Path) -> None:
     body = exfil_resp.json()
     assert body["result"]["_airlock_meta"]["deception_active"] is True
 
-    # Validate every emitted telemetry event against Arnab's JSON Schema
+    # Validate every emitted telemetry event against the JSON Schema
     events = client.get("/telemetry/recent?limit=20").json()["events"]
     assert len(events) >= 4
     for ev in events:
@@ -119,7 +119,7 @@ def test_http_proxy_end_to_end_and_telemetry_schema(tmp_path: Path) -> None:
 
 def test_onnx_handoff_and_tools_list_rugpull_filtering(tmp_path: Path) -> None:
     async def _run() -> None:
-        # Mock Prabhav's ONNX HTTP endpoint with httpx MockTransport
+        # Mock local ONNX HTTP endpoint with httpx MockTransport
         async def _onnx_handler(request: httpx.Request) -> httpx.Response:
             req_data = json.loads(request.content.decode("utf-8"))
             assert req_data["tool_name"] == "query_db"

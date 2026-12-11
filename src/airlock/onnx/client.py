@@ -1,4 +1,4 @@
-"""Async client for Prabhav's local ONNX semantic risk inference endpoint."""
+"""Async client for local ONNX semantic risk inference endpoint."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ logger = logging.getLogger("airlock.onnx")
 
 
 class OnnxClient:
-    """Invokes Prabhav's local ONNX endpoint with strict latency timeout & circuit breaker."""
+    """Invokes local ONNX endpoint with strict latency timeout & circuit breaker."""
 
     def __init__(
         self,
@@ -31,7 +31,7 @@ class OnnxClient:
         await self._client.aclose()
 
     async def evaluate(self, request: OnnxEvalRequest) -> OnnxEvalResponse:
-        """Evaluate tainted or risky payload via Prabhav's ONNX endpoint."""
+        """Evaluate tainted or risky payload via local ONNX endpoint."""
         if not self.endpoint_url:
             return OnnxEvalResponse(
                 request_id=request.request_id,

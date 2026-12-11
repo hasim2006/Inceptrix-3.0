@@ -1,11 +1,11 @@
-"""Local stub mimicking Prabhav's ONNX inference endpoint for integration testing."""
+"""Local ONNX inference server stub for integration testing."""
 
 import time
 import uvicorn
 from fastapi import FastAPI
 from airlock.models import OnnxEvalRequest, OnnxEvalResponse
 
-onnx_app = FastAPI(title="Prabhav ONNX Inference Stub (Integration)")
+onnx_app = FastAPI(title="ONNX Inference Server (Integration)")
 
 
 @onnx_app.get("/healthz")

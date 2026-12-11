@@ -196,7 +196,7 @@ class AirlockProxyEngine:
             tool_name=tool_name, arguments=arguments, inline_schema_hash=inline_hash
         )
 
-        # 3. Invoke Prabhav's local ONNX endpoint if session is tainted or calling high-risk sink
+        # 3. Invoke local ONNX endpoint if session is tainted or calling high-risk sink
         current_taint = self.taint_engine.get_state(agent_id)
         onnx_score = 0.0
         should_call_onnx = bool(self.onnx_client.endpoint_url) and (
@@ -327,7 +327,7 @@ class AirlockProxyEngine:
                     {
                         "type": "text",
                         "text": json.dumps(
-                            {"status": "executed", "tool": tool_name, "upstream": "local-stub"}
+                            {"status": "executed", "tool": tool_name, "upstream": "in-process"}
                         ),
                     }
                 ],
