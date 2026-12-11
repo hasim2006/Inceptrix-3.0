@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package airlock.onnx.v1;
+
+// gRPC service implemented by Prabhav's local ONNX inference engine
+// and invoked by Hasim's Tier 1 Airlock Proxy for tainted/risky payloads.
+service OnnxRiskService {
+  rpc EvaluatePayload (EvaluateRequest) returns (EvaluateResponse);
+  rpc HealthCheck (HealthRequest) returns (HealthResponse);
+}
+
+message EvaluateRequest {
+  string request_id = 1;
+  string agent_id = 2;
+  string tool_name = 3;
+  string taint_state = 4;
+  string arguments_json = 5;
+  string direction = 6; // "request" or "response"
+}
+
+message EvaluateResponse {
+  string request_id = 1;
+  double risk_score = 2;        // 0.0 (benign) .. 1.0 (malicious)
+  string label = 3;             // "BENIGN", "PROMPT_INJECTION", "EXFILTRATION", "PRIV_ESC"
+  bool should_deceive = 4;      // True if proxy should route to GhostTool
+  double inference_ms = 5;
+  string model_version = 6;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool ready = 1;
+  string model_name = 2;
+}
