@@ -334,3 +334,51 @@ class AirlockProxyEngine:
                 "isError": False,
             },
         )
+
+
+class StdioMcpProxy:
+    """Line-delimited JSON-RPC 2.0 proxy wrapping an isolated upstream stdio MCP subprocess."""
+
+    def __init__(self, engine: AirlockProxyEngine, upstream_cmd: list[str]) -> None:
+        self.engine = engine
+        self.upstream_cmd = upstream_cmd
+
+    async def run(self, agent_id: str = "stdio-agent") -> None:
+        proc, posture = self.engine.isolator.spawn_isolated(self.upstream_cmd)
+        assert proc.stdin is not None and proc.stdout is not None
+
+        async def _stdio_upstream(req: JsonRpcRequest) -> JsonRpcResponse:
+            line = json.dumps(req.model_dump(mode="json")) + "\n"
+            proc.stdin.write(line)
+            proc.stdin.flush()
+            resp_line = await asyncio.to_thread(proc.stdout.readline)
+            if not resp_line:
+                return JsonRpcResponse(
+                    id=req.id,
+                    error=JsonRpcError(code=-32603, message="Upstream MCP EOF"),
+                )
+            return JsonRpcResponse(**json.loads(resp_line))
+
+        self.engine._upstream_handler = _stdio_upstream
+        sys.stderr.write(
+            f"[airlock] stdio proxy active | isolation={posture.mode} "
+            f"seccomp_blocked={posture.blocked_syscalls_count}\n"
+        )
+        sys.stderr.flush()
+
+        try:
+            while True:
+                raw_line = await asyncio.to_thread(sys.stdin.readline)
+                if not raw_line:
+                    break
+                raw_line = raw_line.strip()
+                if not raw_line:
+                    continue
+                rpc_req = JsonRpcRequest(**json.loads(raw_line))
+                rpc_resp = await self.engine.handle_request(rpc_req, agent_id=agent_id)
+                sys.stdout.write(json.dumps(rpc_resp.model_dump(exclude_none=True)) + "\n")
+                sys.stdout.flush()
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+            await self.engine.close()
