@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OnnxEvaluateRequest",
+  "type": "object",
+  "required": ["request_id", "agent_id", "tool_name", "taint_state", "arguments"],
+  "properties": {
+    "request_id": { "type": "string" },
+    "agent_id": { "type": "string" },
+    "tool_name": { "type": "string" },
+    "taint_state": { "type": "string" },
+    "arguments": { "type": "object" },
+    "direction": { "type": "string", "enum": ["request", "response"], "default": "request" }
+  }
+}
