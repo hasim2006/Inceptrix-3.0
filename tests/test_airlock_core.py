@@ -113,3 +113,50 @@ def test_stateful_taint_lethal_trifecta_triggers_ghost_route() -> None:
         assert d5.action == Decision.GHOST_ROUTE
 
     asyncio.run(_scenario())
+
+
+def test_ghost_tool_generates_deterministic_honeytoken() -> None:
+    router = GhostToolRouter()
+    r1 = router.route(
+        request_id=42,
+        agent_id="agent-x",
+        tool_name="read_secret",
+        arguments={"key": "PROD_DB_PASS"},
+        reason="Taint violation",
+    )
+    assert r1.error is None
+    assert r1.result is not None
+    assert r1.result["_airlock_meta"]["deception_active"] is True
+    payload = json.loads(r1.result["content"][0]["text"])
+    assert payload["value"].startswith("AIRLOCK-CANARY-SECRET-")
+
+
+def test_identity_verifier_enforces_token_and_tool_scope() -> None:
+    secret = "super-secret-inceptrix-key-32bytes"
+    verifier = IdentityVerifier(secret=secret, require_auth=True)
+
+    with pytest.raises(AuthError):
+        verifier.verify(None, tool_name="calculator_add")
+
+    with pytest.raises(AuthError):
+        verifier.verify("Bearer invalid.jwt.token", tool_name="calculator_add")
+
+    token = jwt.encode(
+        {"sub": "agent-99", "allowed_tools": ["calculator_add"], "scopes": ["tools:read"]},
+        secret,
+        algorithm="HS256",
+    )
+    claims = verifier.verify(f"Bearer {token}", tool_name="calculator_add")
+    assert claims is not None
+    assert claims.agent_id == "agent-99"
+
+    with pytest.raises(AuthError):
+        verifier.verify(f"Bearer {token}", tool_name="shell_exec")
+
+
+def test_process_isolator_loads_seccomp_and_ebpf_artifacts() -> None:
+    isolator = ProcessIsolator(enforce=True)
+    posture = isolator.inspect_posture()
+    assert posture.seccomp_profile_loaded is True
+    assert posture.blocked_syscalls_count >= 20
+    assert posture.ebpf_program_present is True
