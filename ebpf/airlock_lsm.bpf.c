@@ -78,3 +78,27 @@ int BPF_PROG(airlock_bprm_check, struct linux_binprm *bprm)
     }
     return 0;
 }
+
+SEC("cgroup/connect4")
+int airlock_connect4(struct bpf_sock_addr *ctx)
+{
+    __u32 pid = bpf_get_current_pid_tgid() >> 32;
+    __u32 *flags = bpf_map_lookup_elem(&contained_pids, &pid);
+    if (!flags) {
+        return 1; // Allow non-contained processes
+    }
+
+    if (!((*flags) & 0x2)) {
+        return 1;
+    }
+
+    __u16 dport = bpf_ntohs((__u16)ctx->user_port);
+    __u8 *allowed = bpf_map_lookup_elem(&allowed_ports, &dport);
+    if (allowed && *allowed == 1) {
+        return 1; // Allow explicitly pinned local service port
+    }
+
+    // Block and report unauthorized outbound IPv4 connection attempt
+    emit_event(pid, 2, ctx->user_ip4, dport, 1);
+    return 0; // EPERM
+}
