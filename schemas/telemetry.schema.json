@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AirlockTelemetryEvent",
+  "type": "object",
+  "required": [
+    "timestamp",
+    "agent_id",
+    "tool_name",
+    "schema_status",
+    "taint_state",
+    "decision",
+    "latency_ms"
+  ],
+  "properties": {
+    "timestamp": { "type": "string", "format": "date-time" },
+    "agent_id": { "type": "string", "minLength": 1 },
+    "tool_name": { "type": "string", "minLength": 1 },
+    "schema_status": {
+      "type": "string",
+      "enum": ["MATCH", "DRIFT_DETECTED", "UNPINNED", "NOT_APPLICABLE"]
+    },
+    "taint_state": {
+      "type": "string",
+      "enum": ["CLEAN", "TAINTED_INPUT", "SENSITIVE_READ", "HIGH_RISK", "COMPROMISED"]
+    },
+    "decision": {
+      "type": "string",
+      "enum": ["ALLOW", "DENY", "GHOST_ROUTE"]
+    },
+    "latency_ms": { "type": "number", "minimum": 0 },
+    "request_id": { "type": "string" },
+    "reason": { "type": "string" },
+    "ghost_tool_used": { "type": "boolean" },
+    "onnx_score": { "type": ["number", "null"] }
+  },
+  "additionalProperties": false
+}
