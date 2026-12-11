@@ -55,3 +55,60 @@ class JsonRpcResponse(BaseModel):
     id: int | str | None = None
     result: Any | None = None
     error: JsonRpcError | None = None
+
+
+class TelemetryEvent(BaseModel):
+    """Handoff telemetry event emitted to Arnab's dashboard and JSONL sink."""
+
+    timestamp: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    )
+    agent_id: str
+    tool_name: str
+    schema_status: SchemaStatus
+    taint_state: TaintState
+    decision: Decision
+    latency_ms: float = Field(ge=0.0)
+    request_id: str = ""
+    reason: str = ""
+    ghost_tool_used: bool = False
+    onnx_score: float | None = None
+
+
+class OnnxEvalRequest(BaseModel):
+    """Contract sent to Prabhav's local ONNX inference endpoint."""
+
+    request_id: str
+    agent_id: str
+    tool_name: str
+    taint_state: TaintState
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    direction: str = "request"
+
+
+class OnnxEvalResponse(BaseModel):
+    """Response received from Prabhav's local ONNX inference endpoint."""
+
+    request_id: str
+    risk_score: float = Field(ge=0.0, le=1.0)
+    label: str = "BENIGN"
+    should_deceive: bool = False
+    inference_ms: float = 0.0
+    model_version: str = "onnx-v1"
+
+
+class PolicyDecision(BaseModel):
+    """Result from OPA/Rego stateful taint evaluation."""
+
+    action: Decision
+    next_taint: TaintState
+    reason: str
+
+
+class IdentityClaims(BaseModel):
+    """Verified agent capability claims from Identity Broker."""
+
+    agent_id: str
+    allowed_tools: list[str] = Field(default_factory=list)
+    scopes: list[str] = Field(default_factory=list)
+    expires_at: int | None = None
