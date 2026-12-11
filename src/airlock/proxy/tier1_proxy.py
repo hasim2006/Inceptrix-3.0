@@ -382,3 +382,117 @@ class StdioMcpProxy:
             proc.terminate()
             proc.wait(timeout=3)
             await self.engine.close()
+
+
+def create_app(
+    config: AirlockConfig | None = None,
+    engine: AirlockProxyEngine | None = None,
+) -> FastAPI:
+    """Create the production FastAPI Tier 1 Airlock HTTP/WS/SSE proxy application."""
+    cfg = config or AirlockConfig()
+    proxy_engine = engine or AirlockProxyEngine(config=cfg)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        await proxy_engine.close()
+
+    app = FastAPI(
+        title="Airlock Tier 1 MCP Proxy",
+        version=__version__,
+        lifespan=lifespan,
+    )
+    app.state.engine = proxy_engine
+
+    @app.get("/healthz")
+    async def healthz() -> dict[str, str]:
+        return {"status": "ok", "version": __version__}
+
+    @app.get("/ready")
+    async def ready() -> dict[str, Any]:
+        return {
+            "ready": True,
+            "pinned_tools": len(proxy_engine.registry.list_pins()),
+            "onnx_configured": bool(proxy_engine.config.onnx_url),
+            "opa_configured": bool(proxy_engine.config.opa_url),
+            "isolation": proxy_engine.isolator.inspect_posture().to_dict(),
+        }
+
+    @app.post("/mcp")
+    async def mcp_endpoint(
+        rpc_req: JsonRpcRequest,
+        x_agent_id: str = Header(default="agent-default"),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        resp = await proxy_engine.handle_request(
+            rpc_req, agent_id=x_agent_id, auth_token=authorization
+        )
+        return resp.model_dump(exclude_none=True)
+
+    @app.get("/telemetry/recent")
+    async def telemetry_recent(limit: int = 100) -> dict[str, Any]:
+        return {"events": proxy_engine.telemetry.recent(limit=limit)}
+
+    @app.get("/events/telemetry")
+    async def telemetry_sse(request: Request):
+        queue = proxy_engine.telemetry.subscribe()
+
+        async def event_generator():
+            try:
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        raw = await asyncio.wait_for(queue.get(), timeout=15.0)
+                        yield {"event": "telemetry", "data": raw.decode("utf-8")}
+                    except asyncio.TimeoutError:
+                        yield {"event": "heartbeat", "data": "{}"}
+            finally:
+                proxy_engine.telemetry.unsubscribe(queue)
+
+        return EventSourceResponse(event_generator())
+
+    @app.websocket("/ws/telemetry")
+    async def telemetry_ws(websocket: WebSocket) -> None:
+        await websocket.accept()
+        queue = proxy_engine.telemetry.subscribe()
+        try:
+            for item in proxy_engine.telemetry.recent(limit=25):
+                await websocket.send_json(item)
+            while True:
+                raw = await queue.get()
+                await websocket.send_text(raw.decode("utf-8"))
+        except WebSocketDisconnect:
+            pass
+        finally:
+            proxy_engine.telemetry.unsubscribe(queue)
+
+    @app.get("/registry/pins")
+    async def list_pins() -> dict[str, str]:
+        return proxy_engine.registry.list_pins()
+
+    @app.post("/registry/pin")
+    async def pin_tool(tool_def: dict[str, Any]) -> dict[str, str]:
+        try:
+            rec = proxy_engine.registry.pin_tool(tool_def)
+            return {"name": rec.name, "sha256": rec.sha256}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/taint/{agent_id}")
+    async def get_taint(agent_id: str) -> dict[str, str]:
+        return {
+            "agent_id": agent_id,
+            "taint_state": proxy_engine.taint_engine.get_state(agent_id).value,
+        }
+
+    @app.post("/taint/{agent_id}/reset")
+    async def reset_taint(agent_id: str) -> dict[str, str]:
+        proxy_engine.taint_engine.reset_state(agent_id)
+        return {"agent_id": agent_id, "taint_state": TaintState.CLEAN.value}
+
+    @app.get("/isolation/status")
+    async def isolation_status() -> dict[str, Any]:
+        return proxy_engine.isolator.inspect_posture().to_dict()
+
+    return app
