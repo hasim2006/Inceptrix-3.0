@@ -10,14 +10,16 @@ import jwt
 from fastapi.testclient import TestClient
 from jsonschema import validate
 
-from airlock.clients.onnx_client import OnnxClient
 from airlock.config import AirlockConfig
 from airlock.models import Decision, JsonRpcRequest, JsonRpcResponse, SchemaStatus, TaintState
+from airlock.onnx.client import OnnxClient
 from airlock.proxy.tier1_proxy import AirlockProxyEngine, create_app
 
-ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "examples" / "pin_manifest.json"
-TELEMETRY_SCHEMA = json.loads((ROOT / "schemas" / "telemetry.schema.json").read_text("utf-8"))
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / "manifests" / "pin_manifest.json"
+TELEMETRY_SCHEMA = json.loads(
+    (ROOT / "contracts" / "telemetry" / "telemetry.schema.json").read_text("utf-8")
+)
 
 
 def test_http_proxy_end_to_end_and_telemetry_schema(tmp_path: Path) -> None:
@@ -247,7 +249,7 @@ def test_stdio_isolated_subprocess_roundtrip(tmp_path: Path) -> None:
     async def _run() -> None:
         isolator = ProcessIsolator(enforce=True)
         proc, posture = isolator.spawn_isolated(
-            [sys.executable, str(ROOT / "examples" / "mock_mcp_server.py")]
+            [sys.executable, str(ROOT / "examples" / "mcp" / "mock_mcp_server.py")]
         )
         assert posture.seccomp_profile_loaded is True
         assert proc.stdin is not None and proc.stdout is not None

@@ -9,9 +9,9 @@ We use a **two-tier fast/slow path**:
 - **Tier 2 (<20 ms)**: Only invoked asynchronously/selectively when the agent's taint state is non-`CLEAN` or a payload crosses a risk threshold—keeping clean tool calls under 1 ms.
 
 ### Q3: How does Linux eBPF + seccomp isolation work alongside the proxy?
-The proxy enforces **semantic & protocol** containment; `airlock/isolation/sandbox.py` + `ebpf/airlock_lsm.bpf.c` enforce **OS/kernel** containment on Linux:
+The proxy enforces **semantic & protocol** containment; `airlock/isolation/sandbox.py` + `isolation/ebpf/airlock_lsm.bpf.c` enforce **OS/kernel** containment on Linux:
 1. `PR_SET_NO_NEW_PRIVS` blocks privilege escalation (`setuid`/`setgid`).
-2. `seccomp-bpf` (`ebpf/seccomp_profile.json`) filters dangerous syscalls (`ptrace`, `mount`, `kexec_load`, `init_module`, `bpf`) at syscall entry with zero user-space round-trips.
+2. `seccomp-bpf` (`isolation/seccomp/seccomp_profile.json`) filters dangerous syscalls (`ptrace`, `mount`, `kexec_load`, `init_module`, `bpf`) at syscall entry with zero user-space round-trips.
 3. eBPF LSM (`lsm/bprm_check_security`) and `cgroup/connect4` hooks audit/block unauthorized subprocess spawns and outbound raw sockets before packets leave the container.
 
 ### Q4: Why GhostTool (`GHOST_ROUTE`) instead of just returning HTTP 403 / JSON-RPC Error?

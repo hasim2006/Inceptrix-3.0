@@ -13,8 +13,8 @@
 ## Integration Checklist at Hour 18
 
 1. **Pinning Handshake**: Generate canonical SHA-256 pin manifest from approved MCP servers:
-   `python -m airlock pin --manifest examples/pin_manifest.json`
-2. **ONNX Connectivity**: Verify `AIRLOCK_ONNX_URL` responds within `<15 ms` p95 on `POST /v1/evaluate` using `schemas/onnx_eval.schema.json` or `proto/airlock_onnx.proto`.
+   `python -m airlock pin --manifest manifests/pin_manifest.json`
+2. **ONNX Connectivity**: Verify `AIRLOCK_ONNX_URL` responds within `<15 ms` p95 on `POST /v1/evaluate` using `contracts/onnx/onnx_eval.schema.json` or `contracts/onnx/airlock_onnx.proto`.
 3. **Dashboard Stream**: Point Arnab's React/Next.js dashboard WebSocket client to `ws://127.0.0.1:8080/ws/telemetry` (or SSE `/events/telemetry`). Verify the 7 mandatory keys:
    `timestamp`, `agent_id`, `tool_name`, `schema_status`, `taint_state`, `decision`, `latency_ms`.
 4. **Stage Demo Console**: Run `python -m airlock monitor --url http://127.0.0.1:8080` in a full-screen terminal backstage to show live kernel/proxy telemetry, p50/p99 latency, and GhostTool hits.

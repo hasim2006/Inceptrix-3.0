@@ -8,7 +8,7 @@ Zero-Trust Runtime Containment, Active Deception, and Compliance Plane for Auton
 - **SHA-256 Schema Pinning**: Canonical tool schema fingerprinting to detect MCP rug-pulls, shadow redefinitions, and parameter drift.
 - **Stateful Taint Engine**: Cross-turn information-flow tracking (`CLEAN` -> `TAINTED_INPUT` / `SENSITIVE_READ` -> `HIGH_RISK` / `COMPROMISED`) backed by `policies/airlock_taint.rego` and optional OPA sidecar.
 - **GhostTool Deception**: Routes drifted or exfiltration-bound calls to synthetic decoy payloads and honeytokens (`GHOST_ROUTE`).
-- **Process Isolation**: Linux eBPF LSM (`ebpf/airlock_lsm.bpf.c`), seccomp profile (`ebpf/seccomp_profile.json`), `NO_NEW_PRIVS`, and RLIMIT containment with audit fallback on dev hosts.
+- **Process Isolation**: Linux eBPF LSM (`isolation/ebpf/airlock_lsm.bpf.c`), seccomp profile (`isolation/seccomp/seccomp_profile.json`), `NO_NEW_PRIVS`, and RLIMIT containment with audit fallback on dev hosts.
 - **Telemetry & Integrations**: Live structured events over `/ws/telemetry`, `/events/telemetry`, `/telemetry/recent`, and JSONL; JWT capability verification; optional HTTP/gRPC ONNX risk scoring.
 
 ## Quick Start
@@ -24,12 +24,20 @@ python -m airlock benchmark --iterations 500
 ## Layout
 
 ```text
-├── docs/       # Architecture and integration notes
-├── ebpf/       # Linux eBPF LSM/cgroup C source, Makefile, seccomp profile
-├── examples/   # Pin manifest, sample stdio MCP server, ONNX stub
-├── policies/   # OPA/Rego taint policy
-├── proto/      # gRPC protobuf contract for ONNX evaluation
-├── schemas/    # JSON Schemas for telemetry and ONNX payloads
-├── src/airlock # Python 3.12 runtime package
-└── tests/      # Unit and integration tests
+├── contracts/
+│   ├── onnx/       # gRPC protobuf and JSON Schema for ONNX evaluation
+│   └── telemetry/  # JSON Schema for telemetry handoff events
+├── docs/           # Architecture and integration notes
+├── examples/
+│   ├── mcp/        # Sample stdio MCP server
+│   └── onnx/       # Local ONNX inference test server
+├── isolation/
+│   ├── ebpf/       # Linux eBPF LSM/cgroup C source and Makefile
+│   └── seccomp/    # Seccomp syscall denylist profile
+├── manifests/      # SHA-256 tool pin manifests
+├── policies/       # OPA/Rego taint policy
+├── src/airlock/    # Domain-organized Python 3.12 runtime package
+└── tests/
+    ├── unit/       # Domain unit tests (auth, deception, isolation, policy, registry)
+    └── integration/# End-to-end proxy, ONNX, WS, and stdio tests
 ```

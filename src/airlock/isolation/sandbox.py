@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import Callable
 
 DEFAULT_SECCOMP_PROFILE = (
-    Path(__file__).resolve().parents[3] / "ebpf" / "seccomp_profile.json"
+    Path(__file__).resolve().parents[3] / "isolation" / "seccomp" / "seccomp_profile.json"
 )
 DEFAULT_EBPF_SOURCE = (
-    Path(__file__).resolve().parents[3] / "ebpf" / "airlock_lsm.bpf.c"
+    Path(__file__).resolve().parents[3] / "isolation" / "ebpf" / "airlock_lsm.bpf.c"
 )
 
 PR_SET_NO_NEW_PRIVS = 38

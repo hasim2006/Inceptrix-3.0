@@ -35,7 +35,7 @@ def serve(
     host: str = typer.Option("127.0.0.1", help="Bind address"),
     port: int = typer.Option(8080, help="HTTP/WS/SSE port"),
     manifest: Optional[Path] = typer.Option(
-        Path("examples/pin_manifest.json"), help="SHA-256 tool pin manifest"
+        Path("manifests/pin_manifest.json"), help="SHA-256 tool pin manifest"
     ),
     onnx_url: Optional[str] = typer.Option(None, help="Prabhav's local ONNX endpoint URL"),
     opa_url: Optional[str] = typer.Option(None, help="External OPA REST endpoint URL"),
@@ -58,7 +58,7 @@ def serve(
 def proxy_stdio(
     upstream_cmd: list[str] = typer.Argument(..., help="Upstream MCP server command"),
     manifest: Optional[Path] = typer.Option(
-        Path("examples/pin_manifest.json"), help="SHA-256 tool pin manifest"
+        Path("manifests/pin_manifest.json"), help="SHA-256 tool pin manifest"
     ),
     agent_id: str = typer.Option("stdio-agent", help="Agent identifier"),
 ) -> None:
@@ -73,7 +73,7 @@ def proxy_stdio(
 
 @app.command()
 def pin(
-    manifest: Path = typer.Option(Path("examples/pin_manifest.json"), help="Manifest JSON path"),
+    manifest: Path = typer.Option(Path("manifests/pin_manifest.json"), help="Manifest JSON path"),
 ) -> None:
     """Compute and display canonical SHA-256 hashes for all tools in a pin manifest."""
     reg = SchemaPinningRegistry()
@@ -96,7 +96,7 @@ def sandbox_check() -> None:
 @app.command()
 def benchmark(
     iterations: int = typer.Option(500, help="Number of fast-path tool calls to benchmark"),
-    manifest: Path = typer.Option(Path("examples/pin_manifest.json"), help="Pin manifest"),
+    manifest: Path = typer.Option(Path("manifests/pin_manifest.json"), help="Pin manifest"),
 ) -> None:
     """Measure Tier 1 proxy fast-path latency (p50, p95, p99) in-process."""
 

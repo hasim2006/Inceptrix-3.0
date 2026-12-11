@@ -12,9 +12,9 @@ build/
 venv/
 
 # eBPF / C build artifacts
-ebpf/*.o
-ebpf/*.skel.h
-ebpf/vmlinux.h
+isolation/ebpf/*.o
+isolation/ebpf/*.skel.h
+isolation/ebpf/vmlinux.h
 
 # Runtime logs & telemetry
 logs/

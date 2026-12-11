@@ -21,7 +21,7 @@ benchmark:
 	$(PYTHON) -m airlock benchmark --iterations 500
 
 ebpf:
-	$(MAKE) -C ebpf
+	$(MAKE) -C isolation/ebpf
 
 clean:
-	rm -rf .pytest_cache logs/*.jsonl ebpf/*.o
+	rm -rf .pytest_cache logs/*.jsonl isolation/ebpf/*.o

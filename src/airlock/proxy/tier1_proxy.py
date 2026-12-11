@@ -14,8 +14,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocke
 from sse_starlette.sse import EventSourceResponse
 
 from airlock import __version__
-from airlock.clients.identity_broker import AuthError, IdentityVerifier
-from airlock.clients.onnx_client import OnnxClient
+from airlock.auth.identity_broker import AuthError, IdentityVerifier
 from airlock.config import AirlockConfig
 from airlock.deception.ghost_tool import GhostToolRouter
 from airlock.isolation.sandbox import ProcessIsolator
@@ -29,6 +28,7 @@ from airlock.models import (
     TaintState,
     TelemetryEvent,
 )
+from airlock.onnx.client import OnnxClient
 from airlock.policy.taint_engine import EXFIL_SINKS, TaintEngine
 from airlock.registry.schema_pinning import SchemaPinningRegistry
 from airlock.telemetry.emitter import TelemetryEmitter
