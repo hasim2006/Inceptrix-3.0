@@ -112,14 +112,9 @@ class TaintEngine:
             )
 
         if tool_name in SENSITIVE_SOURCES and tool_name not in EXFIL_SINKS:
-            next_taint = (
-                TaintState.HIGH_RISK
-                if current_taint == TaintState.HIGH_RISK
-                else TaintState.SENSITIVE_READ
-            )
             return PolicyDecision(
                 action=Decision.ALLOW,
-                next_taint=next_taint,
+                next_taint=TaintState.SENSITIVE_READ,
                 reason="Allowed sensitive read; session taint upgraded to SENSITIVE_READ",
             )
 
@@ -147,13 +142,61 @@ class TaintEngine:
         schema_status: SchemaStatus,
         onnx_score: float = 0.0,
     ) -> PolicyDecision:
-        """Evaluate tool call via deterministic local Rego evaluator."""
+        """Evaluate tool call via OPA sidecar or deterministic local Rego evaluator."""
         current_taint = self.get_state(agent_id)
-        decision = self._evaluate_local_rego_rules(
-            current_taint=current_taint,
-            tool_name=tool_name,
-            schema_status=schema_status,
-            onnx_score=onnx_score,
-        )
+        decision: PolicyDecision | None = None
+
+        if self.opa_url:
+            decision = await self._query_opa(
+                current_taint=current_taint,
+                tool_name=tool_name,
+                schema_status=schema_status,
+                onnx_score=onnx_score,
+            )
+
+        if decision is None:
+            decision = self._evaluate_local_rego_rules(
+                current_taint=current_taint,
+                tool_name=tool_name,
+                schema_status=schema_status,
+                onnx_score=onnx_score,
+            )
+
         self.set_state(agent_id, decision.next_taint)
         return decision
+
+    async def _query_opa(
+        self,
+        current_taint: TaintState,
+        tool_name: str,
+        schema_status: SchemaStatus,
+        onnx_score: float,
+    ) -> PolicyDecision | None:
+        """Invoke external OPA server; fall back safely if unreachable."""
+        payload = {
+            "input": {
+                "current_taint": current_taint.value,
+                "tool_name": tool_name,
+                "schema_status": schema_status.value,
+                "strict_pinning": self.strict_pinning,
+                "onnx_score": onnx_score,
+                "onnx_threshold": self.onnx_threshold,
+            }
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self.opa_timeout_s) as client:
+                resp = await client.post(
+                    f"{self.opa_url}/v1/data/airlock/taint/decision", json=payload
+                )
+                resp.raise_for_status()
+                result = resp.json().get("result")
+                if not isinstance(result, dict):
+                    return None
+                return PolicyDecision(
+                    action=Decision(result["action"]),
+                    next_taint=TaintState(result["next_taint"]),
+                    reason=str(result.get("reason", "OPA decision")),
+                )
+        except Exception as exc:
+            logger.warning("OPA sidecar unavailable (%s); using local Rego evaluator", exc)
+            return None
