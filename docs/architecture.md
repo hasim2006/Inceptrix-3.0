@@ -34,3 +34,31 @@ flowchart LR
 | Proxy ↔ Identity Broker | Local JWKS/HS256 verify + `/v1/introspect` | `< 0.2 ms` | Fail-closed `401`/`DENY` |
 | Proxy → Arnab's Dashboard | WebSocket `/ws/telemetry`, SSE `/events/telemetry`, JSONL | Non-blocking (`< 0.05 ms` enqueue) | Drop-oldest bounded ring buffer |
 | Sandbox ↔ Upstream Tool | Linux eBPF LSM + seccomp-bpf + RLIMITs | Kernel inline (`ns` scale) | `EPERM` / `SIGSYS` kill on violation |
+
+## 3. Handoff Telemetry Schema (Arnab's Dashboard)
+
+Every tool interception emits an immutable JSON event:
+
+```json
+{
+  "timestamp": "2026-12-11T00:18:50.123456Z",
+  "agent_id": "agent-alpha-01",
+  "tool_name": "http_post",
+  "schema_status": "MATCH",
+  "taint_state": "SENSITIVE_READ",
+  "decision": "GHOST_ROUTE",
+  "latency_ms": 0.412,
+  "request_id": "req-91a4f",
+  "reason": "Taint violation: SENSITIVE_READ cannot invoke sink http_post",
+  "ghost_tool_used": true,
+  "onnx_score": 0.94
+}
+```
+
+## 4. Defense-in-Depth Threat Model
+
+1. **MCP Rug-Pull / Tool Poisoning**: Upstream MCP servers dynamically mutating tool descriptions or `inputSchema` after approval. Stopped immediately by canonical SHA-256 pinning (`schema_status = DRIFT_DETECTED`).
+2. **Cross-Turn Data Exfiltration (Lethal Trifecta)**: Agent reads untrusted external data (`TAINTED_INPUT`) or local secrets (`SENSITIVE_READ`), then attempts an external sink (`http_post`, `send_email`, `shell_exec`). Stopped by stateful OPA/Rego taint transitions + ONNX semantic inspection.
+3. **Prompt Injection inside Tool Outputs**: Untrusted tool outputs are flagged by ONNX scoring and taint-marked before re-entering agent context.
+4. **Kernel Escape / Lateral Movement**: Even if a tool process is allowed, the eBPF/seccomp wrapper strips `NO_NEW_PRIVS`, blocks `ptrace`/`mount`/`bpf`, restricts outbound IPv4 sockets, and audits `bprm_check_security`.
+5. **Active Deception (GhostTool)**: Rather than returning a blunt error that tips off an adaptive prompt-injected agent to retry a different bypass, `GHOST_ROUTE` feeds realistic honey-tokens and fake HTTP 200 acknowledgments while alerting SOC analysts in real time.
