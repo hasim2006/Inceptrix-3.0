@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.venv/
+venv/
+
+# eBPF / C build artifacts
+ebpf/*.o
+ebpf/*.skel.h
+ebpf/vmlinux.h
+
+# Runtime logs & telemetry
+logs/
+*.jsonl
+.env
+.env.*
+!.env.example
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
