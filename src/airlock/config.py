@@ -37,8 +37,19 @@ class AirlockConfig(BaseModel):
     identity_secret: str | None = Field(
         default_factory=lambda: os.getenv("AIRLOCK_IDENTITY_SECRET")
     )
+    broker_signing_secret: str | None = Field(
+        default_factory=lambda: os.getenv("AIRLOCK_BROKER_SECRET")
+    )
+    admin_token: str | None = Field(
+        default_factory=lambda: os.getenv("AIRLOCK_ADMIN_TOKEN")
+    )
     require_auth: bool = Field(
         default_factory=lambda: os.getenv("AIRLOCK_REQUIRE_AUTH", "false").lower() == "true"
+    )
+    compliance_reporting_entity: str = Field(
+        default_factory=lambda: os.getenv(
+            "AIRLOCK_REPORTING_ENTITY", "Airlock Protected Enterprise Tenant"
+        )
     )
     telemetry_log_path: Path = Field(
         default_factory=lambda: Path(

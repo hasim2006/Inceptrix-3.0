@@ -24,8 +24,8 @@ jobs:
         run: python -m flake8 src tests --max-line-length=100 --ignore=E203,W503
       - name: Run test suite
         run: python -m pytest -v
-      - name: Validate eBPF C syntax (if clang installed)
+      - name: Validate eBPF C compilation (if clang and bpftool installed)
         run: |
-          if command -v clang >/dev/null 2>&1; then
-            clang -O2 -g -target bpf -c isolation/ebpf/airlock_lsm.bpf.c -o /tmp/airlock_lsm.bpf.o || true
+          if command -v clang >/dev/null 2>&1 && command -v bpftool >/dev/null 2>&1; then
+            make -C isolation/ebpf
           fi

@@ -30,10 +30,20 @@ class IdentityVerifier:
             raise AuthError("Identity verifier secret is not configured")
 
         raw_token = token.removeprefix("Bearer ").strip()
+        if not raw_token:
+            raise AuthError("Missing agent capability token")
+
         try:
-            payload = jwt.decode(raw_token, self.secret, algorithms=["HS256"])
+            payload = jwt.decode(
+                raw_token,
+                self.secret,
+                algorithms=["HS256"],
+                options={"require": ["exp", "sub"], "verify_aud": False},
+            )
+        except jwt.ExpiredSignatureError as exc:
+            raise AuthError("Capability token expired") from exc
         except jwt.PyJWTError as exc:
-            raise AuthError(f"Invalid capability token: {exc}") from exc
+            raise AuthError("Invalid capability token") from exc
 
         agent_id = payload.get("sub") or payload.get("agent_id")
         if not agent_id:
@@ -42,12 +52,7 @@ class IdentityVerifier:
         allowed_tools = list(payload.get("allowed_tools", []))
         scopes = list(payload.get("scopes", []))
 
-        if (
-            tool_name
-            and allowed_tools
-            and tool_name not in allowed_tools
-            and "*" not in allowed_tools
-        ):
+        if tool_name and tool_name not in allowed_tools and "*" not in allowed_tools:
             raise AuthError(f"Agent '{agent_id}' is not authorized to invoke tool '{tool_name}'")
 
         return IdentityClaims(

@@ -57,6 +57,10 @@ class TelemetryEmitter:
             return []
         return list(self._buffer)[-limit:]
 
+    def clear(self) -> None:
+        """Clear the in-memory recent telemetry ring buffer."""
+        self._buffer.clear()
+
     def subscribe(self, maxsize: int = 256) -> asyncio.Queue[bytes]:
         """Register a live WS/SSE consumer queue."""
         q: asyncio.Queue[bytes] = asyncio.Queue(maxsize=maxsize)

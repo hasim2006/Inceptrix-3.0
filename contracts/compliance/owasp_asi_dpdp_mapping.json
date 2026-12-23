@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": "1.0.0",
+  "project": "INCEPTRIX 3.0 — Airlock",
+  "owner": "Security Policy, Identity & Compliance Engineering",
+  "handoff_targets": ["Tier 1 Proxy & Isolation", "ONNX Semantic Guard & Telemetry"],
+  "description": "Master OWASP Agentic Top 10 (ASI01-ASI10), SOC 2, ISO/IEC 27001:2022, India DPDP Rules 2025, and CERT-In 6-hour incident control-mapping definitions.",
+  "regulatory_frameworks": {
+    "OWASP_ASI_2026": {
+      "name": "OWASP Top 10 for Agentic Applications (2026)",
+      "principle": "Least Agency"
+    },
+    "SOC2_TSC": {
+      "name": "AICPA SOC 2 Trust Services Criteria",
+      "trust_categories": ["Security", "Confidentiality", "Processing Integrity"]
+    },
+    "ISO_27001_2022": {
+      "name": "ISO/IEC 27001:2022 Information Security Controls"
+    },
+    "INDIA_DPDP_2025": {
+      "name": "Digital Personal Data Protection Act 2023 & DPDP Rules 2025",
+      "regulator": "Data Protection Board of India (DPBI)"
+    },
+    "CERT_IN_2022": {
+      "name": "CERT-In Cyber Security Directions (28.04.2022) under Section 70B(6) IT Act",
+      "reporting_sla_hours": 6
+    }
+  },
+  "controls": {
+    "ASI01": {
+      "id": "ASI01",
+      "title": "Agent Goal Hijack (Indirect Prompt Injection & Lethal Trifecta)",
+      "severity": "CRITICAL",
+      "airlock_enforcement": [
+        "OPA/Rego stateful taint tracking (TAINTED_INPUT + SENSITIVE_READ -> sink GHOST_ROUTE)",
+        "Tier 2 de-obfuscation normalizer + ONNX semantic injection classifier"
+      ],
+      "trigger_conditions": {
+        "taint_states": ["TAINTED_INPUT", "HIGH_RISK", "COMPROMISED"],
+        "decisions": ["GHOST_ROUTE", "DENY"],
+        "reason_keywords": ["Taint violation", "ONNX risk score", "Lethal Trifecta"]
+      },
+      "soc2": ["CC6.1", "CC7.2"],
+      "iso27001": ["A.8.2", "A.8.16"],
+      "dpdp_2025": ["Rule 6(1)(a) Reasonable Security Safeguards", "Section 8(5) Data Protection Duty"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Targeted scanning/probing or unauthorised access / data exfiltration attempt",
+        "sla_hours": 6
+      }
+    },
+    "ASI02": {
+      "id": "ASI02",
+      "title": "Tool Misuse & Exploitation (Tool Poisoning / Schema Mutation)",
+      "severity": "CRITICAL",
+      "airlock_enforcement": [
+        "Canonical SHA-256 tool schema pinning registry",
+        "Immediate GHOST_ROUTE & COMPROMISED state transition on DRIFT_DETECTED"
+      ],
+      "trigger_conditions": {
+        "schema_statuses": ["DRIFT_DETECTED", "UNPINNED"],
+        "decisions": ["GHOST_ROUTE", "DENY"]
+      },
+      "soc2": ["CC6.6", "CC8.1"],
+      "iso27001": ["A.8.9", "A.8.25"],
+      "dpdp_2025": ["Rule 6(1)(b) Access & Integrity Controls"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Malicious code / tampering of system configuration or MCP tool manifest",
+        "sla_hours": 6
+      }
+    },
+    "ASI03": {
+      "id": "ASI03",
+      "title": "Identity & Privilege Abuse (Token Passthrough & Static Secrets)",
+      "severity": "HIGH",
+      "airlock_enforcement": [
+        "RFC 9068 JWT audience/issuer/jti validation",
+        "RFC 8693 Token Exchange into ephemeral intent-bound single-task credentials"
+      ],
+      "trigger_conditions": {
+        "event_types": ["AUTH_FAILURE", "INTENT_MISMATCH", "TOKEN_REPLAY"],
+        "decisions": ["DENY"]
+      },
+      "soc2": ["CC6.1", "CC6.2", "CC6.3"],
+      "iso27001": ["A.5.15", "A.5.18", "A.8.5"],
+      "dpdp_2025": ["Rule 6(1)(c) Authentication & Credential Hygiene"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Identity theft / spoofing / unauthorised privilege escalation",
+        "sla_hours": 6
+      }
+    },
+    "ASI04": {
+      "id": "ASI04",
+      "title": "Agentic Supply Chain Vulnerabilities (MCP Rug Pulls & Unpinned Runners)",
+      "severity": "CRITICAL",
+      "airlock_enforcement": [
+        "Strict SHA-256 pin_manifest.json verification before tools/list & tools/call",
+        "STDIO containment rejecting unpinned npx -y / uvx / shell wrappers"
+      ],
+      "trigger_conditions": {
+        "schema_statuses": ["DRIFT_DETECTED", "UNPINNED"],
+        "tools": ["tools/list"]
+      },
+      "soc2": ["CC9.2", "CC8.1"],
+      "iso27001": ["A.5.19", "A.5.21"],
+      "dpdp_2025": ["Rule 6(1)(d) Data Processor & Supply Chain Safeguards"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Supply chain compromise / unauthorized software modification",
+        "sla_hours": 6
+      }
+    },
+    "ASI05": {
+      "id": "ASI05",
+      "title": "Unexpected Code Execution (Shell / Subprocess Escape)",
+      "severity": "CRITICAL",
+      "airlock_enforcement": [
+        "Linux eBPF LSM + seccomp-bpf syscall denylist & NO_NEW_PRIVS",
+        "OPA sink blocking for shell_exec under any tainted state"
+      ],
+      "trigger_conditions": {
+        "tools": ["shell_exec", "bash", "exec"],
+        "decisions": ["GHOST_ROUTE", "DENY"]
+      },
+      "soc2": ["CC6.8", "CC7.1"],
+      "iso27001": ["A.8.7", "A.8.20"],
+      "dpdp_2025": ["Rule 6(1)(a) Technical Containment Safeguards"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Unauthorised execution / compromise of critical system",
+        "sla_hours": 6
+      }
+    },
+    "ASI06": {
+      "id": "ASI06",
+      "title": "Memory & Context Poisoning (Cross-Turn Taint Persistence)",
+      "severity": "HIGH",
+      "airlock_enforcement": [
+        "Monotonic non-downgrading taint state machine (CLEAN -> TAINTED_INPUT -> SENSITIVE_READ -> HIGH_RISK -> COMPROMISED)",
+        "Cross-turn session isolation"
+      ],
+      "trigger_conditions": {
+        "taint_states": ["TAINTED_INPUT", "HIGH_RISK", "COMPROMISED"]
+      },
+      "soc2": ["CC7.2", "PI1.4"],
+      "iso27001": ["A.8.12", "A.8.16"],
+      "dpdp_2025": ["Section 8(3) Completeness & Accuracy of Personal Data"],
+      "cert_in": {
+        "reportable": false,
+        "incident_category": "Session integrity anomaly (reportable if escalated to COMPROMISED)",
+        "sla_hours": 6
+      }
+    },
+    "ASI07": {
+      "id": "ASI07",
+      "title": "Insecure Inter-Agent Communication (A2A / Multi-Agent Delegation)",
+      "severity": "HIGH",
+      "airlock_enforcement": [
+        "RFC 8693 actor (act) claim chain validation across delegated sub-agents",
+        "Intent-bound capability tokens scoped per agent hop"
+      ],
+      "trigger_conditions": {
+        "event_types": ["DELEGATION_SCOPE_EXCEEDED", "ACTOR_MISMATCH"]
+      },
+      "soc2": ["CC6.6", "CC6.7"],
+      "iso27001": ["A.8.24", "A.5.14"],
+      "dpdp_2025": ["Rule 6(1)(e) Secure Transmission Controls"],
+      "cert_in": {
+        "reportable": false,
+        "incident_category": "Inter-service communication policy violation",
+        "sla_hours": 6
+      }
+    },
+    "ASI08": {
+      "id": "ASI08",
+      "title": "Cascading Failures & Silent Data Exfiltration (EchoLeak / Lethal Trifecta)",
+      "severity": "CRITICAL",
+      "airlock_enforcement": [
+        "Lethal Trifecta circuit breaker halting read_secret + untrusted input + outbound sink",
+        "GhostTool canary honey-token substitution & sink ACK decoy"
+      ],
+      "trigger_conditions": {
+        "tools": ["http_post", "send_email", "webhook_send", "upload_file", "dns_lookup"],
+        "decisions": ["GHOST_ROUTE"]
+      },
+      "soc2": ["C1.1", "C1.2", "CC7.3"],
+      "iso27001": ["A.8.12", "A.5.24"],
+      "dpdp_2025": ["Rule 7 Personal Data Breach Intimation (72h DPBI + Data Principal)", "Rule 6(1)(f) Audit Logs"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Data breach / exfiltration attempt via autonomous agent",
+        "sla_hours": 6
+      }
+    },
+    "ASI09": {
+      "id": "ASI09",
+      "title": "Human-Agent Trust Exploitation (Approval Fatigue & Deceptive Responses)",
+      "severity": "MEDIUM",
+      "airlock_enforcement": [
+        "Tier 3 human step-up approval for destructive/IAM-mutating calls",
+        "Cryptographically signed audit trails preventing unattributed approvals"
+      ],
+      "trigger_conditions": {
+        "event_types": ["STEP_UP_REQUIRED", "HIGH_BLAST_RADIUS"]
+      },
+      "soc2": ["CC6.3", "CC7.4"],
+      "iso27001": ["A.5.15", "A.5.26"],
+      "dpdp_2025": ["Section 6 Consent & Verifiable Notice Principles"],
+      "cert_in": {
+        "reportable": false,
+        "incident_category": "Governance / human-in-the-loop escalation event",
+        "sla_hours": 6
+      }
+    },
+    "ASI10": {
+      "id": "ASI10",
+      "title": "Rogue Agents & Persistence (Canary Tripwire & Session Quarantine)",
+      "severity": "CRITICAL",
+      "airlock_enforcement": [
+        "GhostTool Canary Listener detecting watermarked honey-token exfiltration",
+        "Permanent COMPROMISED session quarantine & Ed25519 forensic packet export"
+      ],
+      "trigger_conditions": {
+        "ghost_tool_used": true,
+        "taint_states": ["COMPROMISED"],
+        "event_types": ["CANARY_TRIGGERED"]
+      },
+      "soc2": ["CC7.3", "CC7.4", "CC7.5"],
+      "iso27001": ["A.5.24", "A.5.25", "A.5.28"],
+      "dpdp_2025": ["Rule 7 Breach Notification & Forensic Evidence Preservation", "Rule 6(1)(f) 1-Year Log Retention"],
+      "cert_in": {
+        "reportable": true,
+        "incident_category": "Compromised autonomous agent / active honey-token trigger",
+        "sla_hours": 6
+      }
+    }
+  },
+  "event_routing_table": {
+    "DRIFT_DETECTED": ["ASI02", "ASI04", "ASI10"],
+    "GHOST_ROUTE": ["ASI01", "ASI08", "ASI10"],
+    "SENSITIVE_READ": ["ASI06", "ASI08"],
+    "TAINTED_INPUT": ["ASI01", "ASI06"],
+    "AUTH_FAILURE": ["ASI03", "ASI07"],
+    "CANARY_TRIGGERED": ["ASI10", "ASI08"],
+    "SHELL_EXEC_BLOCKED": ["ASI05", "ASI01"]
+  }
+}

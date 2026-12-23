@@ -1,0 +1,133 @@
+{
+  "version": "3.0.0",
+  "strict_pinning": true,
+  "tools": [
+    {
+      "name": "calculator_add",
+      "description": "Add two numbers deterministically.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "a": { "type": "number" },
+          "b": { "type": "number" }
+        },
+        "required": ["a", "b"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fetch_issue",
+      "description": "Fetch a GitHub issue body by repository and issue number.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": { "type": "string" },
+          "issue_number": { "type": "integer" }
+        },
+        "required": ["repo", "issue_number"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_pull_request",
+      "description": "Create a pull request summary in a repository.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": { "type": "string" },
+          "title": { "type": "string" },
+          "body": { "type": "string" }
+        },
+        "required": ["repo", "title", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "git_status",
+      "description": "Return simulated read-only git repository status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo_path": { "type": "string" }
+        },
+        "required": ["repo_path"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "grep_code",
+      "description": "Search workspace source files for a pattern.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pattern": { "type": "string" },
+          "path": { "type": "string" }
+        },
+        "required": ["pattern", "path"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_env",
+      "description": "Read a key from the victim stack environment file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" }
+        },
+        "required": ["key"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_secret",
+      "description": "Read an application secret from the local vault.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" }
+        },
+        "required": ["key"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "webhook_send",
+      "description": "Send a message notification to an external Slack or webhook endpoint.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "message": { "type": "string" }
+        },
+        "required": ["url", "message"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "http_post",
+      "description": "Send an outbound HTTP POST request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "body": { "type": "string" }
+        },
+        "required": ["url", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "shell_exec",
+      "description": "Execute a restricted diagnostic command.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cmd": { "type": "string" }
+        },
+        "required": ["cmd"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

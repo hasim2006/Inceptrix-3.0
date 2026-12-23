@@ -23,8 +23,9 @@ logs/
 .env.*
 !.env.example
 
-# OS / IDE
+# OS / IDE / internal blueprint documents
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+*.docx

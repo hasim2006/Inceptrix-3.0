@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AirlockSignedComplianceExport",
+  "type": "object",
+  "required": [
+    "export_id",
+    "mode",
+    "generated_at",
+    "issuer",
+    "chain_head_sha256",
+    "summary",
+    "mapped_events",
+    "signature"
+  ],
+  "properties": {
+    "export_id": { "type": "string", "minLength": 8 },
+    "mode": {
+      "type": "string",
+      "enum": ["AUDIT_DOSSIER", "CERT_IN_6H_PACKET"]
+    },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "issuer": { "type": "string" },
+    "frameworks": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "chain_head_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "summary": {
+      "type": "object",
+      "required": ["total_events", "blocked_or_deceived", "critical_incidents", "owasp_controls_triggered"],
+      "properties": {
+        "total_events": { "type": "integer", "minimum": 0 },
+        "blocked_or_deceived": { "type": "integer", "minimum": 0 },
+        "critical_incidents": { "type": "integer", "minimum": 0 },
+        "canary_triggers": { "type": "integer", "minimum": 0 },
+        "owasp_controls_triggered": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "cert_in_packet": {
+      "type": ["object", "null"],
+      "properties": {
+        "reporting_entity": { "type": "string" },
+        "first_detected_at": { "type": "string" },
+        "six_hour_deadline_utc": { "type": "string" },
+        "sla_status": { "type": "string" },
+        "incident_types": { "type": "array", "items": { "type": "string" } },
+        "affected_agents": { "type": "array", "items": { "type": "string" } },
+        "indicators_of_compromise": { "type": "array", "items": { "type": "string" } },
+        "containment_actions": { "type": "array", "items": { "type": "string" } },
+        "dpdp_rule7_intimation_required": { "type": "boolean" }
+      }
+    },
+    "mapped_events": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "signature": {
+      "type": "object",
+      "required": ["algorithm", "key_id", "payload_sha256", "sig_b64", "public_key_pem"],
+      "properties": {
+        "algorithm": { "type": "string", "enum": ["Ed25519", "HMAC-SHA256"] },
+        "key_id": { "type": "string" },
+        "payload_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "sig_b64": { "type": "string" },
+        "public_key_pem": { "type": "string" }
+      }
+    }
+  }
+}

