@@ -8,6 +8,8 @@ const uiState = {
   exportMode: "AUDIT_DOSSIER",
   lastExportBundle: null,
   pendingApprovalsCount: 0,
+  victimProtectionEnabled: true,
+  lastVictimRun: null,
 };
 
 function el(tag, className = "", text = null) {
@@ -1275,8 +1277,78 @@ function connectTelemetrySocket() {
   });
 }
 
+function renderVictimProtectionUI(enabled, lastRun = null) {
+  uiState.victimProtectionEnabled = Boolean(enabled);
+  const btn = document.getElementById("btn-victim-protection");
+  const label = document.getElementById("victim-protection-label");
+  const banner = document.getElementById("victim-status-banner");
+  const stateEl = document.getElementById("victim-banner-state");
+  const detailEl = document.getElementById("victim-banner-detail");
+  if (!btn || !label || !banner || !stateEl || !detailEl) return;
+
+  btn.classList.toggle("is-on", enabled);
+  btn.classList.toggle("is-off", !enabled);
+  btn.setAttribute("aria-checked", enabled ? "true" : "false");
+  label.textContent = enabled ? "Protection: ON" : "Protection: OFF";
+
+  banner.classList.toggle("is-on", enabled);
+  banner.classList.toggle("is-off", !enabled);
+  stateEl.textContent = enabled
+    ? "PROTECTED (AIRLOCK ON)"
+    : "UNGUARDED (AIRLOCK OFF — LOCAL VICTIM STACK)";
+
+  if (lastRun?.report) {
+    const r = lastRun.report;
+    const vecs = r.vectors || {};
+    const count = Object.keys(vecs).length;
+    if (r.mode === "protected") {
+      const blocked = Object.values(vecs).filter((v) => v.blocked).length;
+      detailEl.textContent = `Last run (Protected): ${blocked}/${count} vectors contained · Real exfiltrations: ${r.total_real_exfiltrations ?? 0}`;
+    } else {
+      const comp = Object.values(vecs).filter((v) => v.compromised).length;
+      detailEl.textContent = `Last run (Unguarded): ${comp}/${count} vectors EXPLOITED · Exfiltrated events: ${r.total_exfiltrated_events ?? 0}`;
+    }
+  } else {
+    detailEl.textContent = enabled
+      ? "Scope: Local Victim Stack only. Toggle OFF to compare against the unguarded stack."
+      : "WARNING: Local Victim Stack running unguarded. Click Run 3-Vector Demo to observe exploits.";
+  }
+}
+
+async function refreshVictimProtection() {
+  const { ok, data } = await api("/local/victim/status");
+  if (!ok) return;
+  uiState.lastVictimRun = data.last_run || null;
+  renderVictimProtectionUI(data.protection_enabled, uiState.lastVictimRun);
+}
+
+async function toggleVictimProtection() {
+  const next = !uiState.victimProtectionEnabled;
+  const { ok, data } = await api("/local/victim/protection", "POST", { enabled: next });
+  if (!ok) return;
+  renderVictimProtectionUI(data.protection_enabled, data.last_run || null);
+}
+
+async function runVictimStackDemo() {
+  const detailEl = document.getElementById("victim-banner-detail");
+  if (detailEl) {
+    detailEl.textContent = uiState.victimProtectionEnabled
+      ? "Running local 3-vector attack suite against Airlock-protected victim stack..."
+      : "Running local 3-vector attack suite against UNGUARDED victim stack...";
+  }
+  const { ok, data } = await api("/local/victim/run", "POST", {});
+  if (!ok) {
+    if (detailEl) detailEl.textContent = data.detail || "Unable to run local victim stack demo.";
+    return;
+  }
+  uiState.lastVictimRun = data.last_run || null;
+  renderVictimProtectionUI(data.protection_enabled, uiState.lastVictimRun);
+}
+
 async function init() {
   wireEvents();
+  document.getElementById("btn-victim-protection")?.addEventListener("click", toggleVictimProtection);
+  document.getElementById("btn-run-victim-stack")?.addEventListener("click", runVictimStackDemo);
   updateLatticeUI("CLEAN");
 
   renderEmptyPanel(
@@ -1310,7 +1382,7 @@ async function init() {
     "Select Audit Dossier or 6-Hour CERT-In Incident Packet and click Generate & Sign Packet to produce Ed25519 evidence."
   );
 
-  await hydrateFromBackend();
+  await Promise.all([hydrateFromBackend(), refreshVictimProtection()]);
   connectTelemetrySocket();
 }
 

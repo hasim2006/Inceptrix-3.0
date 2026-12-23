@@ -280,9 +280,32 @@
               <span class="console-sub">SECURITY POLICY, IDENTITY &amp; COMPLIANCE WORKBENCH</span>
             </div>
             <div class="console-status">
+              <div class="victim-toggle-wrap" title="Scoped strictly to the local Victim Stack demo harness">
+                <span class="victim-scope-tag">Victim Stack</span>
+                <button
+                  type="button"
+                  class="protection-toggle is-on"
+                  id="btn-victim-protection"
+                  role="switch"
+                  aria-checked="true"
+                >
+                  <span class="pt-dot" aria-hidden="true"></span>
+                  <span id="victim-protection-label">Protection: ON</span>
+                </button>
+                <button type="button" class="btn-ghost-sm" id="btn-run-victim-stack">
+                  Run 3-Vector Demo
+                </button>
+              </div>
               <span class="dot-lime"></span>
               <span id="console-health-label">Connecting...</span>
             </div>
+          </div>
+
+          <div class="victim-banner is-on" id="victim-status-banner">
+            <span class="victim-banner-state" id="victim-banner-state">PROTECTED (AIRLOCK ON)</span>
+            <span class="victim-banner-detail" id="victim-banner-detail">
+              Scope: Local Victim Stack only. Toggle OFF to compare against the unguarded stack.
+            </span>
           </div>
 
           <div class="console-body">

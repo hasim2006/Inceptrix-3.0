@@ -713,3 +713,19 @@ body { font-size: 16px; line-height: 1.6; }
 .ops-detail dt { white-space: nowrap; } .ops-detail dd { white-space: nowrap; }
 .ops-mock { grid-template-columns: 150px 1fr 230px; min-height: 280px; }
 .ops-side span { font-size: .9rem; }
+
+/* Victim Stack ON/OFF protection toggle (local demo scope only) */
+.victim-toggle-wrap { display: inline-flex; align-items: center; gap: 8px; margin-right: 12px; padding-right: 12px; border-right: 1px solid rgba(143, 176, 224, 0.2); }
+.victim-scope-tag { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #8294b5; font-weight: 600; }
+.protection-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .76rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: background .15s, border-color .15s, color .15s; }
+.protection-toggle .pt-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.protection-toggle.is-on { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.45); color: #86efac; }
+.protection-toggle.is-on .pt-dot { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.7); }
+.protection-toggle.is-off { background: rgba(255, 107, 122, 0.16); border-color: rgba(255, 107, 122, 0.65); color: #ff9aa5; }
+.protection-toggle.is-off .pt-dot { background: #ff6b7a; box-shadow: 0 0 8px rgba(255, 107, 122, 0.85); }
+.victim-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 16px; font-size: .78rem; border-bottom: 1px solid rgba(143, 176, 224, 0.12); }
+.victim-banner.is-on { background: rgba(74, 222, 128, 0.06); color: #b7e4c7; }
+.victim-banner.is-off { background: rgba(255, 107, 122, 0.12); color: #ffb3bc; border-bottom-color: rgba(255, 107, 122, 0.35); }
+.victim-banner-state { font-family: var(--font-mono, monospace); font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.victim-banner-detail { color: #b8c7e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
