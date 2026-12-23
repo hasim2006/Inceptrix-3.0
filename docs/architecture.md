@@ -1,6 +1,6 @@
-# Airlock System Architecture (INCEPTRIX 3.0)
+# Airlock System Architecture
 
-**Tagline:** *Safe Boundaries for Intelligence Unbound.*
+Runtime security proxy, taint tracking, deception routing, and compliance export architecture for MCP agents.
 
 ## 1. End-to-End Architecture
 

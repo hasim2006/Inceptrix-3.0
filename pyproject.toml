@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "airlock-runtime"
 version = "3.0.0"
-description = "INCEPTRIX 3.0: Airlock — Zero-Trust Runtime Containment, Active Deception & Compliance Plane for Autonomous AI Agents"
+description = "Runtime security proxy, taint engine, deception router, and compliance exporter for MCP AI agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}

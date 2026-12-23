@@ -26,7 +26,7 @@ from airlock.scanner.repo_scanner import RepoRiskScanner
 
 app = typer.Typer(
     name="airlock",
-    help="INCEPTRIX 3.0: Airlock — Zero-Trust Runtime Containment & Active Deception Plane",
+    help="Airlock runtime security proxy and compliance CLI for MCP agents",
     add_completion=False,
 )
 console = Console()
