@@ -63,6 +63,37 @@ CONFUSABLE_MAP = str.maketrans(
     }
 )
 
+_CONFUSABLE_CHARS = frozenset(chr(k) for k in CONFUSABLE_MAP)
+_SCRIPT_WORD_RE = re.compile(r"[A-Za-z\u0370-\u03ff\u0400-\u04ff\u1f00-\u1fff]+")
+_HAS_ASCII_LATIN_RE = re.compile(r"[A-Za-z]")
+
+
+def _fold_mixed_script_confusables(text: str) -> tuple[str, bool]:
+    """Fold Cyrillic/Greek confusables only within words that mix Latin and non-Latin scripts."""
+    changed = False
+
+    def _repl(match: re.Match[str]) -> str:
+        nonlocal changed
+        word = match.group(0)
+        if _HAS_ASCII_LATIN_RE.search(word) and any(ch in _CONFUSABLE_CHARS for ch in word):
+            folded = word.translate(CONFUSABLE_MAP)
+            if folded != word:
+                changed = True
+                return folded
+        return word
+
+    return _SCRIPT_WORD_RE.sub(_repl, text), changed
+
+
+def _has_ascii_compatibility_folding(before: str, after: str) -> bool:
+    """Return True if NFKC converted non-ASCII lookalikes (e.g. fullwidth/math) into ASCII."""
+    if before == after:
+        return False
+    before_ascii = sum(1 for ch in before if ord(ch) < 128)
+    after_ascii = sum(1 for ch in after if ord(ch) < 128)
+    return after_ascii > before_ascii
+
+
 URL_ENCODED_RE = re.compile(r"%[0-9A-Fa-f]{2}")
 HEX_ESCAPE_RE = re.compile(r"(?:\\x[0-9A-Fa-f]{2}){4,}")
 HEX_BLOB_RE = re.compile(r"\b(?:0x)?([0-9A-Fa-f]{16,})\b")
@@ -151,14 +182,17 @@ class DeobfuscationNormalizer:
                 current = stripped
                 changed = True
 
-            # 2. NFKC + targeted Unicode homoglyph folding
+            # 2. NFKC + mixed-script Unicode homoglyph folding
             nfkc = unicodedata.normalize("NFKC", current)
-            folded = nfkc.translate(CONFUSABLE_MAP)
-            if folded != current and any(ord(ch) > 127 for ch in current):
+            nfkc_folded_ascii = _has_ascii_compatibility_folding(current, nfkc)
+            folded, mixed_script_folded = _fold_mixed_script_confusables(nfkc)
+            if nfkc_folded_ascii or mixed_script_folded:
                 if "homoglyph" not in flags:
                     flags.append("homoglyph")
                 current = folded
                 changed = True
+            elif folded != current:
+                current = folded
 
             # 3. URL percent-decoding
             if len(URL_ENCODED_RE.findall(current)) >= 2:
