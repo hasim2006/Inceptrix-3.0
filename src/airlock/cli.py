@@ -112,12 +112,19 @@ def scan(
     manifest: Optional[Path] = typer.Option(
         Path("manifests/pin_manifest.json"), help="SHA-256 tool pin manifest"
     ),
+    include_fixtures: bool = typer.Option(
+        False,
+        "--include-fixtures",
+        help="Include demo/example fixture directories (e.g. examples/) in the scan",
+    ),
     json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON report"),
 ) -> None:
-    """Run 60-second repo risk scanner for secrets, unpinned runners, and poisoned tools."""
+    """Run fast repo risk scanner (<10s) for secrets, unpinned runners, and poisoned tools."""
     scanner = RepoRiskScanner()
     report = scanner.scan_directory(
-        target, manifest_path=manifest if manifest and manifest.exists() else None
+        target,
+        manifest_path=manifest if manifest and manifest.exists() else None,
+        include_fixtures=include_fixtures,
     )
     if json_output:
         console.print_json(json.dumps(report.to_dict()))
@@ -139,9 +146,15 @@ def scan(
             f.title,
         )
     console.print(table)
+    excluded_note = (
+        f" | Excluded demo fixtures: {', '.join(report.excluded_fixtures)} "
+        "(use --include-fixtures to include)"
+        if report.excluded_fixtures
+        else ""
+    )
     console.print(
         f"Scanned {report.files_scanned} files in {report.scan_ms} ms | "
-        f"Findings: {len(report.findings)}"
+        f"Findings: {len(report.findings)}{excluded_note}"
     )
 
 
