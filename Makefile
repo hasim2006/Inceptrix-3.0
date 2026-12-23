@@ -1,4 +1,4 @@
-.PHONY: install test lint run monitor benchmark ebpf clean
+.PHONY: install test lint run monitor benchmark ebpf reset-demo clean
 
 PYTHON ?= python
 
@@ -22,6 +22,9 @@ benchmark:
 
 ebpf:
 	$(MAKE) -C isolation/ebpf
+
+reset-demo:
+	$(PYTHON) scripts/reset_demo_state.py
 
 clean:
 	rm -rf .pytest_cache logs/*.jsonl isolation/ebpf/*.o
