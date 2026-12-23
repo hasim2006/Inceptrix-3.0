@@ -729,3 +729,14 @@ body { font-size: 16px; line-height: 1.6; }
 .victim-banner-state { font-family: var(--font-mono, monospace); font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
 .victim-banner-detail { color: #b8c7e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Live Causal Graph & Event Detail View */
+.graph-badges { display: inline-flex; align-items: center; gap: 6px; }
+.causal-caption { margin-top: 8px; font-size: .78rem; color: #8fa4c8; font-family: var(--font-mono, monospace); }
+.event-detail-card { margin-top: 14px; }
+.event-detail-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.data-table tbody tr.event-row { cursor: pointer; transition: background .12s; }
+.data-table tbody tr.event-row:hover { background: rgba(132, 125, 224, 0.08); }
+.data-table tbody tr.event-row.selected { background: rgba(132, 125, 224, 0.16); outline: 1px solid rgba(132, 125, 224, 0.45); }
+.span-pill-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+

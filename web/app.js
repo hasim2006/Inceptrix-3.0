@@ -10,6 +10,9 @@ const uiState = {
   pendingApprovalsCount: 0,
   victimProtectionEnabled: true,
   lastVictimRun: null,
+  liveEvents: [],
+  selectedEventKey: null,
+  wsConnected: false,
 };
 
 function el(tag, className = "", text = null) {
@@ -140,56 +143,369 @@ function setSvgHighlight(id, stroke, width = "1.4", opacity = "1") {
   node.setAttribute("opacity", opacity);
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgEl(tag, attrs = {}, text = null) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  if (text !== null && text !== undefined) node.textContent = String(text);
+  return node;
+}
+
+function eventKey(ev) {
+  if (!ev) return "";
+  return `${ev.timestamp || ""}|${ev.request_id || ""}|${ev.agent_id || ""}|${ev.tool_name || ""}`;
+}
+
+function truncateText(val, maxLen = 17) {
+  const s = String(val ?? "");
+  return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
+
+function inferCausalSource(targetEv, events) {
+  if (!targetEv) return { title: "No Source", sub: "Idle" };
+  const idx = events.findIndex((e) => eventKey(e) === eventKey(targetEv));
+  const prior = (idx > 0 ? events.slice(0, idx) : []).filter(
+    (e) => e.agent_id === targetEv.agent_id
+  );
+  const taintOrigin = [...prior]
+    .reverse()
+    .find(
+      (e) =>
+        e.taint_state === "TAINTED_INPUT" ||
+        e.taint_state === "SENSITIVE_READ" ||
+        e.taint_state === "HIGH_RISK"
+    );
+  if (taintOrigin) {
+    return {
+      title: truncateText(taintOrigin.tool_name, 16),
+      sub: truncateText(targetEv.agent_id, 16),
+      detail: `Prior turn (${taintOrigin.tool_name}) tainted ${targetEv.agent_id}`,
+    };
+  }
+  return {
+    title: truncateText(targetEv.agent_id || "agent", 16),
+    sub: "Direct call",
+    detail: `Direct MCP invocation by ${targetEv.agent_id || "unknown agent"}`,
+  };
+}
+
+function resolveCausalSink(ev) {
+  if (!ev) return { title: "Sink", sub: "Idle", accent: "#64b1ff" };
+  if (ev.decision === "GHOST_ROUTE" || ev.ghost_tool_used) {
+    return { title: "GhostTool", sub: "Canary decoy", accent: "#a5a0ee" };
+  }
+  if (ev.decision === "DENY") {
+    return { title: "Blocked", sub: "Fail-closed deny", accent: "#ff6b7a" };
+  }
+  return { title: "Upstream MCP", sub: "Real execution", accent: "#4ade80" };
+}
+
+function renderCausalGraph(targetEv, events) {
+  const svg = document.getElementById("causal-graph-svg");
+  const caption = document.getElementById("causal-graph-caption");
+  if (!svg) return;
+
+  svg.replaceChildren();
+
+  const defs = svgEl("defs");
+  const markers = [
+    ["cg-arrow-blue", "#64b1ff"],
+    ["cg-arrow-red", "#ff6b7a"],
+    ["cg-arrow-violet", "#a5a0ee"],
+    ["cg-arrow-green", "#4ade80"],
+  ];
+  for (const [id, color] of markers) {
+    const m = svgEl("marker", {
+      id,
+      viewBox: "0 0 8 8",
+      refX: "7",
+      refY: "4",
+      markerWidth: "6",
+      markerHeight: "6",
+      orient: "auto",
+    });
+    m.appendChild(svgEl("path", { d: "M0 0L8 4L0 8z", fill: color }));
+    defs.appendChild(m);
+  }
+  svg.appendChild(defs);
+
+  if (!targetEv) {
+    svg.appendChild(
+      svgEl("rect", {
+        x: "16",
+        y: "28",
+        width: "608",
+        height: "108",
+        rx: "10",
+        fill: "#0b1424",
+        stroke: "rgba(120, 186, 255, 0.25)",
+        "stroke-dasharray": "5 4",
+      })
+    );
+    svg.appendChild(
+      svgEl(
+        "text",
+        {
+          x: "320",
+          y: "76",
+          "text-anchor": "middle",
+          fill: "#c9d7f0",
+          "font-size": "13",
+          "font-weight": "600",
+        },
+        "Waiting for live telemetry on /ws/telemetry"
+      )
+    );
+    svg.appendChild(
+      svgEl(
+        "text",
+        {
+          x: "320",
+          y: "98",
+          "text-anchor": "middle",
+          fill: "#7c95b8",
+          "font-size": "10.5",
+        },
+        "No mock data rendered. Run a policy check or attack scenario to build a live causal chain."
+      )
+    );
+    if (caption) {
+      caption.textContent = "Source → Taint → Tool Call → Decision → Sink (idle — awaiting live event)";
+    }
+    return;
+  }
+
+  const source = inferCausalSource(targetEv, events);
+  const sink = resolveCausalSink(targetEv);
+  const isRiskyTaint = targetEv.taint_state && targetEv.taint_state !== "CLEAN";
+  const isBlocked = targetEv.decision !== "ALLOW";
+  const riskVal = targetEv.risk_score ?? targetEv.onnx_score;
+  const riskSub =
+    riskVal !== null && riskVal !== undefined ? `score ${Number(riskVal).toFixed(2)}` : targetEv.schema_status || "MATCH";
+
+  const nodes = [
+    {
+      stage: "SOURCE",
+      title: source.title,
+      sub: source.sub,
+      stroke: "#64b1ff",
+      fill: "#0d1629",
+    },
+    {
+      stage: "TAINT",
+      title: truncateText(targetEv.taint_state || "CLEAN", 15),
+      sub: truncateText(targetEv.schema_status || "MATCH", 15),
+      stroke: isRiskyTaint ? "#ff6b7a" : "#64b1ff",
+      fill: isRiskyTaint ? "#1d1020" : "#0d1629",
+    },
+    {
+      stage: "TOOL CALL",
+      title: truncateText(targetEv.tool_name || "unknown", 15),
+      sub: truncateText(riskSub, 15),
+      stroke: "#847de0",
+      fill: "#11162c",
+    },
+    {
+      stage: "DECISION",
+      title: truncateText(targetEv.decision || "ALLOW", 15),
+      sub: `${targetEv.latency_ms ?? 0} ms`,
+      stroke: targetEv.decision === "GHOST_ROUTE" ? "#a5a0ee" : targetEv.decision === "DENY" ? "#ff6b7a" : "#4ade80",
+      fill: isBlocked ? "#1b1224" : "#0c1e1d",
+    },
+    {
+      stage: "SINK",
+      title: sink.title,
+      sub: sink.sub,
+      stroke: sink.accent,
+      fill: targetEv.decision === "GHOST_ROUTE" ? "#17132c" : targetEv.decision === "DENY" ? "#221018" : "#0c1e1d",
+    },
+  ];
+
+  const boxW = 108;
+  const boxH = 74;
+  const gap = 18;
+  const startX = 14;
+  const boxY = 44;
+
+  nodes.forEach((n, idx) => {
+    const x = startX + idx * (boxW + gap);
+    if (idx > 0) {
+      const prevX = startX + (idx - 1) * (boxW + gap) + boxW;
+      const edgeColor =
+        idx === 4
+          ? sink.accent
+          : idx >= 2 && isBlocked
+          ? "#ff6b7a"
+          : "#64b1ff";
+      const markerId =
+        edgeColor === "#ff6b7a"
+          ? "url(#cg-arrow-red)"
+          : edgeColor === "#a5a0ee"
+          ? "url(#cg-arrow-violet)"
+          : edgeColor === "#4ade80"
+          ? "url(#cg-arrow-green)"
+          : "url(#cg-arrow-blue)";
+      svg.appendChild(
+        svgEl("line", {
+          x1: prevX,
+          y1: boxY + boxH / 2,
+          x2: x - 2,
+          y2: boxY + boxH / 2,
+          stroke: edgeColor,
+          "stroke-width": "1.8",
+          ...(isBlocked && idx >= 3 ? { "stroke-dasharray": "4 3" } : {}),
+          "marker-end": markerId,
+        })
+      );
+    }
+
+    svg.appendChild(
+      svgEl("rect", {
+        x,
+        y: boxY,
+        width: boxW,
+        height: boxH,
+        rx: "9",
+        fill: n.fill,
+        stroke: n.stroke,
+        "stroke-width": "1.5",
+      })
+    );
+    svg.appendChild(
+      svgEl(
+        "text",
+        {
+          x: x + boxW / 2,
+          y: boxY + 17,
+          "text-anchor": "middle",
+          fill: "#8294b5",
+          "font-size": "8.5",
+          "font-weight": "700",
+          "letter-spacing": "0.08em",
+        },
+        n.stage
+      )
+    );
+    svg.appendChild(
+      svgEl(
+        "text",
+        {
+          x: x + boxW / 2,
+          y: boxY + 41,
+          "text-anchor": "middle",
+          fill: "#eef3ff",
+          "font-size": "11",
+          "font-weight": "600",
+        },
+        n.title
+      )
+    );
+    svg.appendChild(
+      svgEl(
+        "text",
+        {
+          x: x + boxW / 2,
+          y: boxY + 59,
+          "text-anchor": "middle",
+          fill: "#9fb3d4",
+          "font-size": "9.5",
+        },
+        n.sub
+      )
+    );
+  });
+
+  if (caption) {
+    caption.textContent = `LIVE EVENT (${targetEv.request_id || "ws"}) · ${source.detail} → ${targetEv.taint_state} → ${targetEv.tool_name} → ${targetEv.decision} → ${sink.title}`;
+  }
+}
+
+function renderEventDetail(targetEv) {
+  const idBadge = document.getElementById("event-detail-id");
+  const body = document.getElementById("event-detail-body");
+  if (!idBadge || !body) return;
+
+  if (!targetEv) {
+    idBadge.textContent = "NO EVENT SELECTED";
+    body.replaceChildren(
+      el(
+        "p",
+        "text-muted-sm",
+        "Click any telemetry row below (or trigger an attack scenario) to inspect its causal chain, risk_score, inference_ms, obfuscation_flags, and flagged_spans."
+      )
+    );
+    return;
+  }
+
+  idBadge.textContent = `${targetEv.agent_id} · ${targetEv.tool_name} · ${targetEv.decision}`;
+
+  const riskScore = targetEv.risk_score ?? targetEv.onnx_score;
+  const riskText =
+    riskScore !== null && riskScore !== undefined ? `${Number(riskScore).toFixed(4)}` : "— (not scored)";
+  const infMs =
+    targetEv.inference_ms !== null && targetEv.inference_ms !== undefined
+      ? `${Number(targetEv.inference_ms).toFixed(3)} ms`
+      : "— (not in telemetry contract)";
+  const obfFlags = Array.isArray(targetEv.obfuscation_flags) ? targetEv.obfuscation_flags : [];
+  const spans = Array.isArray(targetEv.flagged_spans) ? targetEv.flagged_spans : [];
+
+  const grid = el("div", "kv-grid");
+  grid.appendChild(kvBox("Risk Score", riskText, "mono"));
+  grid.appendChild(kvBox("Tier 2 Inference", infMs, "mono"));
+  grid.appendChild(kvBox("Taint / Schema", `${targetEv.taint_state} · ${targetEv.schema_status}`, "mono"));
+  grid.appendChild(kvBox("Total Gate Latency", `${targetEv.latency_ms ?? 0} ms`, "mono"));
+
+  const obfWrap = el("div", "span-pill-list");
+  if (obfFlags.length > 0) {
+    for (const f of obfFlags) {
+      obfWrap.appendChild(el("span", "chk-pill hit", `obfuscation: ${f}`));
+    }
+  } else {
+    obfWrap.appendChild(el("span", "chk-pill", "obfuscation_flags: none"));
+  }
+
+  const spanWrap = el("div", "span-pill-list");
+  if (spans.length > 0) {
+    for (const sp of spans) {
+      const snippet = sp.matched_text ? ` "${truncateText(sp.matched_text, 28)}"` : "";
+      spanWrap.appendChild(
+        el("span", "chk-pill hit", `${sp.category}:${sp.pattern}${snippet} (+${sp.weight})`)
+      );
+    }
+  } else {
+    spanWrap.appendChild(el("span", "chk-pill", "flagged_spans: none"));
+  }
+
+  body.replaceChildren(
+    el("p", "human-explain", targetEv.reason || plainEnglishReason(targetEv)),
+    grid,
+    obfWrap,
+    spanWrap
+  );
+}
+
 function updateAttackGraph(events, pendingCount = 0) {
-  const last = events[events.length - 1];
-  const decision = last?.decision || "ALLOW";
+  const selected =
+    events.find((e) => eventKey(e) === uiState.selectedEventKey) || events[events.length - 1] || null;
+  renderCausalGraph(selected, events);
+  renderEventDetail(selected);
+
+  // Also sync Security Operations summary diagram (.ops-graph)
+  const decision = selected?.decision || "ALLOW";
   const isGhost = decision === "GHOST_ROUTE";
   const isDeny = decision === "DENY";
-  const hasApproval = pendingCount > 0;
-
-  const agentSub = document.getElementById("dag-agent-sub");
-  const policySub = document.getElementById("dag-policy-sub");
-  const approvalSub = document.getElementById("dag-approval-sub");
-  if (agentSub) agentSub.textContent = last ? last.tool_name : "Requests Tool";
-  if (policySub) {
-    policySub.textContent = last ? `Taint: ${last.taint_state}` : "Tier 2 + Rego";
-  }
-  if (approvalSub) {
-    approvalSub.textContent = hasApproval ? `${pendingCount} Pending` : "HITL Gate";
-  }
-
-  const dimBlue = "rgba(100, 177, 255, 0.28)";
-  const brightBlue = "#64b1ff";
-  const brightLime = "#847de0";
-  const brightWarn = "#ffb454";
-  const brightRed = "#ff6b7a";
-
-  setSvgHighlight("dag-node-agent", last ? brightBlue : "rgba(120, 186, 255, 0.35)", "1.4");
-  setSvgHighlight("dag-node-proxy", last ? brightBlue : "rgba(120, 186, 255, 0.35)", "1.4");
-  setSvgHighlight(
-    "dag-node-policy",
-    isGhost || isDeny ? brightRed : brightBlue,
-    isGhost || isDeny ? "1.8" : "1.4"
-  );
-  setSvgHighlight("dag-node-decision", isGhost ? brightLime : isDeny ? brightRed : brightBlue, "1.8");
-
-  setSvgHighlight("dag-edge-allow", !isGhost && !isDeny && !hasApproval ? brightBlue : dimBlue, !isGhost && !isDeny && !hasApproval ? "2" : "1.2");
-  setSvgHighlight("dag-node-real", !isGhost && !isDeny && !hasApproval ? brightBlue : "rgba(120, 186, 255, 0.25)", !isGhost && !isDeny && !hasApproval ? "1.8" : "1.1");
-
-  setSvgHighlight("dag-edge-approval", hasApproval || isDeny ? brightWarn : "rgba(255, 180, 84, 0.25)", hasApproval || isDeny ? "2" : "1.2");
-  setSvgHighlight("dag-node-approval", hasApproval || isDeny ? brightWarn : "rgba(255, 180, 84, 0.28)", hasApproval || isDeny ? "1.8" : "1.1");
-
-  setSvgHighlight("dag-edge-ghost", isGhost ? brightLime : "rgba(132, 125, 224, 0.28)", isGhost ? "2.1" : "1.2");
-  setSvgHighlight("dag-node-ghost", isGhost ? brightLime : "rgba(132, 125, 224, 0.35)", isGhost ? "2" : "1.2");
-
-  // Also sync Security Operations diagram (.ops-graph)
   const opsIsTrapped = isGhost || isDeny;
+  const brightRed = "#ff6b7a";
   setSvgHighlight("ops-edge-allow", opsIsTrapped ? "rgba(132, 125, 224, 0.25)" : "#847de0", opsIsTrapped ? "1.1" : "1.8");
   setSvgHighlight("ops-node-tool", opsIsTrapped ? "rgba(143, 176, 224, 0.25)" : "#8fb0e0", opsIsTrapped ? "1" : "1.6");
   setSvgHighlight("ops-edge-taint", opsIsTrapped ? brightRed : "rgba(255, 107, 122, 0.25)", opsIsTrapped ? "2" : "1.1");
   setSvgHighlight("ops-edge-decoy", opsIsTrapped ? brightRed : "rgba(255, 107, 122, 0.25)", opsIsTrapped ? "2" : "1.1");
   setSvgHighlight("ops-node-taint", opsIsTrapped ? brightRed : "rgba(255, 107, 122, 0.28)", opsIsTrapped ? "1.8" : "1");
   setSvgHighlight("ops-node-ghost", opsIsTrapped ? brightRed : "rgba(255, 107, 122, 0.28)", opsIsTrapped ? "1.8" : "1");
+  void pendingCount;
 }
 
 function updateOpsMock(events) {
@@ -203,6 +519,10 @@ function updateOpsMock(events) {
   const latencyEl = document.getElementById("ops-latency");
   const agentEl = document.getElementById("ops-agent");
   const controlEl = document.getElementById("ops-control");
+  const riskEl = document.getElementById("ops-risk-score");
+  const infEl = document.getElementById("ops-inference-ms");
+  const obfEl = document.getElementById("ops-obf-flags");
+  const spansEl = document.getElementById("ops-flagged-spans");
 
   if (!target) {
     flagEl.textContent = "Idle";
@@ -216,6 +536,10 @@ function updateOpsMock(events) {
     latencyEl.textContent = "—";
     agentEl.textContent = "—";
     controlEl.textContent = "—";
+    if (riskEl) riskEl.textContent = "—";
+    if (infEl) infEl.textContent = "—";
+    if (obfEl) obfEl.textContent = "—";
+    if (spansEl) spansEl.textContent = "—";
     return;
   }
 
@@ -231,16 +555,30 @@ function updateOpsMock(events) {
   latencyEl.textContent = `${target.latency_ms ?? 0} ms`;
   agentEl.textContent = target.agent_id || "—";
   controlEl.textContent = (target.compliance?.owasp_asi_controls || ["ASI01"]).join(" · ");
+
+  const riskVal = target.risk_score ?? target.onnx_score;
+  if (riskEl) {
+    riskEl.textContent =
+      riskVal !== null && riskVal !== undefined ? Number(riskVal).toFixed(3) : "—";
+  }
+  if (infEl) {
+    infEl.textContent =
+      target.inference_ms !== null && target.inference_ms !== undefined
+        ? `${Number(target.inference_ms).toFixed(2)} ms`
+        : "—";
+  }
+  if (obfEl) {
+    const flags = Array.isArray(target.obfuscation_flags) ? target.obfuscation_flags : [];
+    obfEl.textContent = flags.length ? flags.join(", ") : "None";
+  }
+  if (spansEl) {
+    const spans = Array.isArray(target.flagged_spans) ? target.flagged_spans : [];
+    spansEl.textContent = spans.length ? spans.map((s) => s.pattern).join(", ") : "None";
+  }
 }
 
-async function refreshOverview() {
-  const { ok, data } = await api("/api/telemetry/events");
-  if (!ok) {
-    document.getElementById("console-health-label").textContent = "Telemetry Unavailable";
-    return;
-  }
-
-  const events = data.events || [];
+function renderOverviewFromEvents(events) {
+  uiState.liveEvents = events;
   const total = events.length;
   const blocked = events.filter((e) => e.decision !== "ALLOW").length;
   const last = events[events.length - 1];
@@ -251,11 +589,9 @@ async function refreshOverview() {
   if (last) {
     document.getElementById("kpi-latency-num").textContent = String(last.latency_ms ?? 0);
     document.getElementById("overview-agent-state").textContent = `STATE: ${last.taint_state}`;
-    document.getElementById("graph-decision-label").textContent = last.decision;
   } else {
     document.getElementById("kpi-latency-num").textContent = "0.00";
     document.getElementById("overview-agent-state").textContent = "STATE: CLEAN";
-    document.getElementById("graph-decision-label").textContent = "ALLOW";
   }
 
   const triggered = Array.from(
@@ -278,7 +614,7 @@ async function refreshOverview() {
 
   const tbody = document.getElementById("overview-events-body");
   tbody.replaceChildren();
-  const recent = events.slice(-6).reverse();
+  const recent = events.slice(-8).reverse();
   if (recent.length === 0) {
     const tr = el("tr");
     const td = el("td", "text-muted-sm", "No tool calls recorded yet. Run a policy check or attack scenario to inspect live telemetry.");
@@ -288,8 +624,14 @@ async function refreshOverview() {
     return;
   }
 
+  const activeKey = uiState.selectedEventKey || eventKey(last);
   for (const ev of recent) {
-    const tr = el("tr");
+    const key = eventKey(ev);
+    const tr = el("tr", key === activeKey ? "event-row selected" : "event-row");
+    tr.addEventListener("click", () => {
+      uiState.selectedEventKey = key;
+      renderOverviewFromEvents(uiState.liveEvents);
+    });
     const tagClass =
       ev.decision === "ALLOW"
         ? "tag-allow"
@@ -314,6 +656,15 @@ async function refreshOverview() {
     tr.append(tdAgent, tdTool, tdReason, tdDecision, tdControls);
     tbody.appendChild(tr);
   }
+}
+
+async function refreshOverview() {
+  const { ok, data } = await api("/api/telemetry/events");
+  if (!ok) {
+    document.getElementById("console-health-label").textContent = "Telemetry Unavailable";
+    return;
+  }
+  renderOverviewFromEvents(data.events || []);
 }
 
 function renderRegoHuman(data) {
@@ -1256,23 +1607,55 @@ async function hydrateFromBackend(retriesRemaining = 5) {
 }
 
 let wsRefreshTimer = null;
+function setWsBadge(text) {
+  const badge = document.getElementById("ws-stream-badge");
+  if (badge) badge.textContent = text;
+}
+
 function connectTelemetrySocket() {
-  if (typeof WebSocket === "undefined") return;
+  if (typeof WebSocket === "undefined") {
+    setWsBadge("WS: UNSUPPORTED");
+    return;
+  }
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   let ws;
   try {
     ws = new WebSocket(`${proto}//${window.location.host}/ws/telemetry`);
   } catch {
+    setWsBadge("WS: OFFLINE");
     return;
   }
-  ws.addEventListener("message", () => {
+  ws.addEventListener("open", () => {
+    uiState.wsConnected = true;
+    setWsBadge("WS: LIVE");
+  });
+  ws.addEventListener("message", (msg) => {
+    try {
+      const ev = JSON.parse(msg.data);
+      if (ev && typeof ev === "object" && ev.tool_name) {
+        const key = eventKey(ev);
+        const existingIdx = uiState.liveEvents.findIndex((item) => eventKey(item) === key);
+        if (existingIdx >= 0) {
+          uiState.liveEvents[existingIdx] = { ...uiState.liveEvents[existingIdx], ...ev };
+        } else {
+          uiState.liveEvents = [...uiState.liveEvents.slice(-199), ev];
+        }
+        // Automatically track the newest live event unless the operator pinned an older row
+        uiState.selectedEventKey = key;
+        renderOverviewFromEvents(uiState.liveEvents);
+      }
+    } catch {
+      // Ignore non-JSON heartbeat frames
+    }
     if (wsRefreshTimer) return;
     wsRefreshTimer = setTimeout(async () => {
       wsRefreshTimer = null;
       await refreshOverview();
-    }, 150);
+    }, 300);
   });
   ws.addEventListener("close", () => {
+    uiState.wsConnected = false;
+    setWsBadge("WS: RECONNECTING");
     setTimeout(connectTelemetrySocket, 3000);
   });
 }
