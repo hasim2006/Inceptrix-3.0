@@ -50,7 +50,7 @@ On Windows you can also run `run-windows.bat`, or `./run-mac-linux.sh` on macOS/
 
 ## Environment Variables
 
-- `AIRLOCK_BROKER_SECRET` / `AIRLOCK_IDENTITY_SECRET`: HMAC-SHA256 signing secret (at least 16 chars; generated per process if unset).
+- `AIRLOCK_BROKER_SECRET` / `AIRLOCK_IDENTITY_SECRET`: HMAC-SHA256 signing secret (at least 16 chars, generated per process if unset).
 - `AIRLOCK_ADMIN_TOKEN`: Optional admin token required for mutating endpoints.
 - `AIRLOCK_REQUIRE_AUTH`: Set `true` to enforce JWT auth on `/mcp` and admin routes.
 
