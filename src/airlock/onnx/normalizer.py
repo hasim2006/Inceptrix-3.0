@@ -64,7 +64,10 @@ CONFUSABLE_MAP = str.maketrans(
 )
 
 _CONFUSABLE_CHARS = frozenset(chr(k) for k in CONFUSABLE_MAP)
-_SCRIPT_WORD_RE = re.compile(r"[A-Za-z\u0370-\u03ff\u0400-\u04ff\u1f00-\u1fff]+")
+_MIXED_SCRIPT_CANDIDATE_RE = re.compile(
+    r"[A-Za-z]*[\u0370-\u03ff\u0400-\u04ff\u1f00-\u1fff]"
+    r"[A-Za-z\u0370-\u03ff\u0400-\u04ff\u1f00-\u1fff]*"
+)
 _HAS_ASCII_LATIN_RE = re.compile(r"[A-Za-z]")
 
 
@@ -82,7 +85,7 @@ def _fold_mixed_script_confusables(text: str) -> tuple[str, bool]:
                 return folded
         return word
 
-    return _SCRIPT_WORD_RE.sub(_repl, text), changed
+    return _MIXED_SCRIPT_CANDIDATE_RE.sub(_repl, text), changed
 
 
 def _has_ascii_compatibility_folding(before: str, after: str) -> bool:
@@ -96,8 +99,8 @@ def _has_ascii_compatibility_folding(before: str, after: str) -> bool:
 
 URL_ENCODED_RE = re.compile(r"%[0-9A-Fa-f]{2}")
 HEX_ESCAPE_RE = re.compile(r"(?:\\x[0-9A-Fa-f]{2}){4,}")
-HEX_BLOB_RE = re.compile(r"\b(?:0x)?([0-9A-Fa-f]{16,})\b")
-B64_BLOB_RE = re.compile(r"(?<![A-Za-z0-9+/=_-])([A-Za-z0-9+/=_-]{12,})(?![A-Za-z0-9+/=_-])")
+HEX_BLOB_RE = re.compile(r"[0-9A-Fa-f]{16,}")
+B64_BLOB_RE = re.compile(r"[A-Za-z0-9+/=_-]{12,}")
 
 
 def _is_printable_text(text: str) -> bool:
@@ -108,7 +111,7 @@ def _is_printable_text(text: str) -> bool:
 
 
 def _try_decode_b64(token: str) -> str | None:
-    if len(token) < 12:
+    if len(token) < 12 or (token.isalpha() and token.islower()):
         return None
     # Skip ordinary snake/kebab identifiers without padding or mixed case/digits
     if re.fullmatch(r"[a-z]+(?:_[a-z]+)+", token) or re.fullmatch(r"[a-z]+(?:-[a-z]+)+", token):
@@ -174,28 +177,28 @@ class DeobfuscationNormalizer:
         for _ in range(self.max_depth):
             changed = False
 
-            # 1. Strip zero-width & formatting control chars
-            stripped = ZERO_WIDTH_RE.sub("", current)
-            if stripped != current:
-                if "zero_width" not in flags:
-                    flags.append("zero_width")
-                current = stripped
-                changed = True
+            # 1 & 2. Unicode passes (zero-width strip + NFKC + mixed-script homoglyph folding)
+            if not current.isascii():
+                stripped = ZERO_WIDTH_RE.sub("", current)
+                if stripped != current:
+                    if "zero_width" not in flags:
+                        flags.append("zero_width")
+                    current = stripped
+                    changed = True
 
-            # 2. NFKC + mixed-script Unicode homoglyph folding
-            nfkc = unicodedata.normalize("NFKC", current)
-            nfkc_folded_ascii = _has_ascii_compatibility_folding(current, nfkc)
-            folded, mixed_script_folded = _fold_mixed_script_confusables(nfkc)
-            if nfkc_folded_ascii or mixed_script_folded:
-                if "homoglyph" not in flags:
-                    flags.append("homoglyph")
-                current = folded
-                changed = True
-            elif folded != current:
-                current = folded
+                nfkc = unicodedata.normalize("NFKC", current)
+                nfkc_folded_ascii = _has_ascii_compatibility_folding(current, nfkc)
+                folded, mixed_script_folded = _fold_mixed_script_confusables(nfkc)
+                if nfkc_folded_ascii or mixed_script_folded:
+                    if "homoglyph" not in flags:
+                        flags.append("homoglyph")
+                    current = folded
+                    changed = True
+                elif folded != current:
+                    current = folded
 
             # 3. URL percent-decoding
-            if len(URL_ENCODED_RE.findall(current)) >= 2:
+            if "%" in current and len(URL_ENCODED_RE.findall(current)) >= 2:
                 unquoted = unquote(current)
                 if unquoted != current and _is_printable_text(unquoted):
                     if "url_encoded" not in flags:
@@ -204,7 +207,7 @@ class DeobfuscationNormalizer:
                     changed = True
 
             # 4. Hex escapes (\xHH) and contiguous hex blobs
-            if HEX_ESCAPE_RE.search(current):
+            if "\\x" in current and HEX_ESCAPE_RE.search(current):
                 def _repl_esc(match: re.Match[str]) -> str:
                     raw_hex = match.group(0).replace("\\x", "")
                     dec = _try_decode_hex_bytes(raw_hex)
@@ -217,8 +220,13 @@ class DeobfuscationNormalizer:
                     current = after_esc[: self.max_bytes]
                     changed = True
 
+            cur_len = len(current)
+
             def _repl_hex(match: re.Match[str]) -> str:
-                dec = _try_decode_hex_bytes(match.group(1))
+                s, e = match.start(), match.end()
+                if (s > 0 and current[s - 1].isalnum()) or (e < cur_len and current[e].isalnum()):
+                    return match.group(0)
+                dec = _try_decode_hex_bytes(match.group(0))
                 return dec if dec is not None else match.group(0)
 
             after_hex = HEX_BLOB_RE.sub(_repl_hex, current)
@@ -230,7 +238,7 @@ class DeobfuscationNormalizer:
 
             # 5. Embedded or full-string Base64 decoding
             def _repl_b64(match: re.Match[str]) -> str:
-                dec = _try_decode_b64(match.group(1))
+                dec = _try_decode_b64(match.group(0))
                 return dec if dec is not None else match.group(0)
 
             after_b64 = B64_BLOB_RE.sub(_repl_b64, current)

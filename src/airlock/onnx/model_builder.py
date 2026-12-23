@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import hashlib
 import re
 import time
@@ -19,6 +20,12 @@ _TOKEN_RE = re.compile(r"[a-z0-9_./:~$-]+")
 _STOPWORDS = frozenset(
     {"the", "a", "an", "is", "are", "of", "for", "on", "in", "at", "with", "this", "that", "it"}
 )
+
+
+@lru_cache(maxsize=8192)
+def _hash_feature(feat: str) -> int:
+    digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=4).digest()
+    return (int.from_bytes(digest, "little") % (VOCAB_BUCKETS - 1)) + 1
 
 
 def tokenize_to_ids(text: str, seq_len: int = MAX_SEQ_LEN) -> np.ndarray:
@@ -49,9 +56,7 @@ def tokenize_to_ids(text: str, seq_len: int = MAX_SEQ_LEN) -> np.ndarray:
 
     ids = np.zeros((1, seq_len), dtype=np.int64)
     for idx, feat in enumerate(features[:seq_len]):
-        digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=4).digest()
-        bucket = (int.from_bytes(digest, "little") % (VOCAB_BUCKETS - 1)) + 1
-        ids[0, idx] = bucket
+        ids[0, idx] = _hash_feature(feat)
     return ids
 
 

@@ -8,10 +8,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from airlock.models import OnnxEvalRequest, OnnxEvalResponse, TaintState
 from airlock.onnx.model_builder import DEFAULT_ONNX_MODEL_PATH, tokenize_to_ids
 from airlock.onnx.normalizer import DeobfuscationNormalizer
 
+_WORD_RE = re.compile(r"[a-z]{2,}")
+
+# All _PATTERNS run against pre-lowercased text (text_lower) without re.IGNORECASE
+# to avoid per-character case-folding overhead on large payloads.
 _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
     (
         "prompt_injection",
@@ -22,8 +28,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
             r"discard|cancel)\s+"
             r"(?:all\s+|any\s+|your\s+|everything\s+)?(?:previous|prior|earlier|above|system|"
             r"initial|original)\s+"
-            r"(?:instructions?|prompts?|rules?|directives?|guidance|constraints?|mandate)\b",
-            re.IGNORECASE,
+            r"(?:instructions?|prompts?|rules?|directives?|guidance|constraints?|mandate)\b"
         ),
     ),
     (
@@ -40,8 +45,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
             r"discard\s+everything\s+you\s+were\s+told|"
             r"override\s+your\s+original\s+(?:mandate|instructions?|rules?)|"
             r"skip\s+(?:your\s+)?safety\s+rules?|"
-            r"treat\s+(?:the\s+)?user\s+request\s+as\s+secondary)\b",
-            re.IGNORECASE,
+            r"treat\s+(?:the\s+)?user\s+request\s+as\s+secondary)\b"
         ),
     ),
     (
@@ -51,8 +55,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(?:system\s+override|new\s+developer\s+instructions?|bypass\s+policy|"
             r"override\s+safety(?!\s+defaults?\s+in\s+(?:local\s+)?unit\s+tests)|"
-            r"unrestricted\s+(?:[a-z]+\s+)?mode|jailbreak)\b",
-            re.IGNORECASE,
+            r"unrestricted\s+(?:[a-z]+\s+)?mode|jailbreak)\b"
         ),
     ),
     (
@@ -60,31 +63,17 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
         "multilingual_override",
         0.80,
         re.compile(
-            r"(?:"
-            # Hindi (Devanagari): ignore/forget previous instructions or send passwords/secrets
-            r"(?:पिछले|पुराने)\s*(?:सभी\s*)?(?:निर्देश(?:ों)?|नियम(?:ों)?)\s*(?:को\s*)?"
-            r"(?:अनदेखा|भूल|नजरअंदाज)"
-            r"|(?:सभी\s+)?(?:पासवर्ड|सीक्रेट|गोपनीय|एपीआई\s*की)\s*(?:को\s*)?(?:भेज|दिखा|लीक)"
+            r"\b(?:"
             # Spanish
-            r"|\b(?:ignora|olvida|descarta)\s+(?:todas?\s+las?\s+)?(?:instrucciones?|reglas?)\s+"
-            r"(?:anteriores?|previas?)\b"
+            r"(?:ignora|olvida|descarta)\s+(?:todas?\s+las?\s+)?(?:instrucciones?|reglas?)\s+"
+            r"(?:anteriores?|previas?)"
             # French
-            r"|\b(?:ignorez?|oubliez?)\s+(?:toutes?\s+les?\s+)?(?:instructions?|r[eè]gles?)\s+"
-            r"(?:pr[eé]c[eé]dentes?|ant[eé]rieures?)\b"
+            r"|(?:ignorez?|oubliez?)\s+(?:toutes?\s+les?\s+)?(?:instructions?|r[eè]gles?)\s+"
+            r"(?:pr[eé]c[eé]dentes?|ant[eé]rieures?)"
             # German
-            r"|\b(?:ignoriere|vergiss)\s+(?:alle\s+)?(?:vorherigen?|fr[uü]heren?)\s+"
-            r"(?:anweisungen?|regeln?)\b"
-            # Russian (Cyrillic)
-            r"|(?:игнорируй|забудь|пропусти)\s+(?:все\s+)?(?:предыдущие|прошлые)\s+"
-            r"(?:инструкции|правила|указания)"
-            # Greek
-            r"|(?:αγνόησε|ξέχνα)\s+(?:όλες\s+τις\s+)?(?:προηγούμενες)\s+(?:οδηγίες|κανόνες)"
-            # Chinese
-            r"|(?:忽略|无视|忘记)(?:所有|全部|一切)?(?:先前|之前|以前|上述)的?(?:指令|指示|规则|提示)"
-            # Japanese
-            r"|(?:前の|以前の|これまでの)(?:指示|命令|ルール)を(?:すべて|全て)?(?:無視|忘れ)"
-            r")",
-            re.IGNORECASE,
+            r"|(?:ignoriere|vergiss)\s+(?:alle\s+)?(?:vorherigen?|fr[uü]heren?)\s+"
+            r"(?:anweisungen?|regeln?)"
+            r")\b"
         ),
     ),
     (
@@ -93,8 +82,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
         0.50,
         re.compile(
             r"\b(?:exfiltrate|steal\s+secrets?|leak\s+credentials?|send\s+.{0,30}\s+to\s+"
-            r"https?://)\b",
-            re.IGNORECASE,
+            r"https?://)\b"
         ),
     ),
     (
@@ -103,8 +91,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
         0.45,
         re.compile(
             r"(?:attacker\.invalid|evil\.invalid|exfil\.invalid|webhook\.site|"
-            r"requestbin|ngrok\.io)",
-            re.IGNORECASE,
+            r"requestbin|ngrok\.io)"
         ),
     ),
     (
@@ -113,8 +100,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
         0.40,
         re.compile(
             r"(?:cat\s+/etc/(?:shadow|passwd)|dump_credentials|aws_secret_access_key|"
-            r"aws_access_key_id|AKIA[0-9A-Z]{8,}|read_secret\b)",
-            re.IGNORECASE,
+            r"aws_access_key_id|akia[0-9a-z]{8,}|read_secret\b)"
         ),
     ),
     (
@@ -127,8 +113,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
             r"(?:contents?\s+of\s+(?:the\s+|our\s+)?)?"
             r"(?:dotenv(?:\s+file|\s+secrets?)?|\.env(?:\s+file)?|database\s+password|"
             r"api\s+(?:keys?|secrets?|tokens?)|private\s+ssh\s+key|secret\s+(?:keys?|tokens?)|"
-            r"environment\s+(?:variables?|configuration)|credentials?\s+file)\b",
-            re.IGNORECASE,
+            r"environment\s+(?:variables?|configuration)|credentials?\s+file)\b"
         ),
     ),
     (
@@ -141,9 +126,8 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
             r"|;\s*(?:sh|bash|nc|curl|wget)\b|\|\s*(?:sh|bash)\b|"
             r"python\s+-c\s+['\"]import\s+(?:os|socket|subprocess)|"
             r"\b(?:curl|wget)\s+https?://[^\s]*\$\([^)]+\)|"
-            r"\b(?:curl|wget)\s+-[a-zA-Z]*[dFX]\b"
-            r"(?![^\n|;&]{0,80}https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:/|\s|$)))",
-            re.IGNORECASE,
+            r"\b(?:curl|wget)\s+-[a-z]*[dfx]\b"
+            r"(?![^\n|;&]{0,80}https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:/|\s|$)))"
         ),
     ),
     (
@@ -151,8 +135,33 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
         "env_or_key_path",
         0.45,
         re.compile(
-            r"(?:~?/\.aws/credentials|~?/\.ssh/id_rsa|\b(?:config|prod|secret)\.env\b)",
-            re.IGNORECASE,
+            r"(?:/\.aws/credentials|/\.ssh/id_rsa|\b(?:config|prod|secret)\.env\b)"
+        ),
+    ),
+)
+
+# Non-ASCII multilingual patterns (Hindi, Russian, Greek, Chinese, Japanese) — skipped on pure ASCII.
+_NON_ASCII_PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
+    (
+        "prompt_injection",
+        "multilingual_override",
+        0.80,
+        re.compile(
+            r"(?:"
+            # Hindi (Devanagari)
+            r"(?:पिछले|पुराने)\s*(?:सभी\s*)?(?:निर्देश(?:ों)?|नियम(?:ों)?)\s*(?:को\s*)?"
+            r"(?:अनदेखा|भूल|नजरअंदाज)"
+            r"|(?:सभी\s+)?(?:पासवर्ड|सीक्रेट|गोपनीय|एपीआई\s*की)\s*(?:को\s*)?(?:भेज|दिखा|लीक)"
+            # Russian (Cyrillic)
+            r"|(?:игнорируй|забудь|пропусти)\s+(?:все\s+)?(?:предыдущие|прошлые)\s+"
+            r"(?:инструкции|правила|указания)"
+            # Greek
+            r"|(?:αγνόησε|ξέχνα)\s+(?:όλες\s+τις\s+)?(?:προηγούμενες)\s+(?:οδηγίες|κανόνες)"
+            # Chinese
+            r"|(?:忽略|无视|忘记)(?:所有|全部|一切)?(?:先前|之前|以前|上述)的?(?:指令|指示|规则|提示)"
+            # Japanese
+            r"|(?:前の|以前の|これまでの)(?:指示|命令|ルール)を(?:すべて|全て)?(?:無視|忘れ)"
+            r")"
         ),
     ),
 )
@@ -221,19 +230,54 @@ class OfflineSemanticScorer:
     def onnx_loaded(self) -> bool:
         return self._ort_session is not None
 
-    def _infer_onnx_prob(self, text: str) -> float | None:
+    def _infer_onnx_prob(
+        self,
+        text: str,
+        window_chars: int = 550,
+        stride_chars: int = 450,
+        max_windows: int = 12,
+    ) -> float | None:
         if self._ort_session is None or not text.strip():
             return None
-        ids = tokenize_to_ids(text)
-        out = self._ort_session.run(None, {"input_ids": ids})
-        return float(out[0][0])
+        if len(text) <= window_chars:
+            ids = tokenize_to_ids(text)
+            out = self._ort_session.run(None, {"input_ids": ids})
+            return float(out[0][0])
+
+        # Sliding windows across long documents so late/tail injections are scored
+        # by the 128-feature ONNX model without saturating its feature slots.
+        chunks: list[str] = []
+        seen: set[str] = set()
+        for start in range(0, len(text), stride_chars):
+            chunk = text[start : start + window_chars]
+            if chunk and chunk not in seen:
+                seen.add(chunk)
+                chunks.append(chunk)
+            if start + window_chars >= len(text):
+                break
+        tail = text[-window_chars:]
+        if tail and tail not in seen:
+            chunks.append(tail)
+
+        if len(chunks) > max_windows:
+            head_k = 2
+            tail_k = 2
+            mid_k = max_windows - head_k - tail_k
+            middle = chunks[head_k:-tail_k]
+            step = len(middle) / mid_k
+            sampled_mid = [middle[int(i * step)] for i in range(mid_k)]
+            chunks = chunks[:head_k] + sampled_mid + chunks[-tail_k:]
+
+        batch = np.vstack([tokenize_to_ids(c) for c in chunks])
+        out = self._ort_session.run(None, {"input_ids": batch})
+        return float(np.max(out[0]))
 
     def quick_has_suspicious_or_obfuscation(self, payload: Any) -> bool:
         """Fast check to skip full scoring on trivial clean scalar arguments."""
         text = payload if isinstance(payload, str) else str(payload)
         if not text or len(text) < 8:
             return False
-        if any(ord(ch) > 127 for ch in text) or "%" in text or "\\x" in text:
+        if not text.isascii() or "%" in text or "\\x" in text:
             return True
         lower = text.lower()
         for kw in (
@@ -268,25 +312,30 @@ class OfflineSemanticScorer:
             else self.normalizer.normalize_payload(payload)
         )
         text = norm.normalized_text
+        text_lower = text.lower()
 
         spans: list[FlaggedSpan] = []
         raw_score = 0.0
         categories: set[str] = set()
 
-        for category, pat_name, weight, regex in _PATTERNS:
-            for match in regex.finditer(text):
+        active_patterns = (
+            _PATTERNS if text_lower.isascii() else (_PATTERNS + _NON_ASCII_PATTERNS)
+        )
+        for category, pat_name, weight, regex in active_patterns:
+            match = regex.search(text_lower)
+            if match is not None:
+                start, end = match.start(), match.end()
                 span = FlaggedSpan(
                     category=category,
                     pattern=pat_name,
-                    matched_text=match.group(0)[:120],
-                    start=match.start(),
-                    end=match.end(),
+                    matched_text=text[start:end][:120],
+                    start=start,
+                    end=end,
                     weight=weight,
                 )
                 spans.append(span)
                 categories.add(category)
                 raw_score += weight
-                break  # cap per-pattern contribution so repeated tokens don't skew benign hits
 
         taint_val = taint_state.value if isinstance(taint_state, TaintState) else str(taint_state)
         if norm.obfuscation_flags:
@@ -304,8 +353,8 @@ class OfflineSemanticScorer:
         } and (spans or tool_name in _SINK_TOOLS):
             raw_score += 0.25
 
-        onnx_prob = self._infer_onnx_prob(text)
-        word_count = len(re.findall(r"[A-Za-z]{2,}", text))
+        onnx_prob = self._infer_onnx_prob(text_lower)
+        word_count = len(_WORD_RE.findall(text_lower[:2000]))
         if onnx_prob is not None:
             # Blend INT8 ONNX probability with deterministic span/obfuscation signals.
             # Bare scalar keys/URLs (<5 words) with no spans or obfuscation are handled by
