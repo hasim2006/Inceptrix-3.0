@@ -24,8 +24,9 @@ jobs:
         run: python -m flake8 src tests --max-line-length=100 --ignore=E203,W503
       - name: Run test suite
         run: python -m pytest -v
-      - name: Validate eBPF C compilation (if clang and bpftool installed)
+      - name: Install eBPF build dependencies
         run: |
-          if command -v clang >/dev/null 2>&1 && command -v bpftool >/dev/null 2>&1; then
-            make -C isolation/ebpf
-          fi
+          sudo apt-get update
+          sudo apt-get install --yes clang bpftool libbpf-dev
+      - name: Validate eBPF C compilation
+        run: make -C isolation/ebpf
