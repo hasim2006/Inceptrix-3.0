@@ -193,8 +193,23 @@ def test_proxy_auto_invokes_tier2_scorer_when_onnx_url_unset(tmp_path: Path) -> 
             assert resp.result is not None
             assert resp.result["_airlock_meta"]["deception_active"] is True
             events = engine.telemetry.recent(limit=5)
-            assert events[-1]["decision"] == Decision.GHOST_ROUTE.value
-            assert events[-1]["onnx_score"] >= 0.75
+            ev = events[-1]
+            assert ev["decision"] == Decision.GHOST_ROUTE.value
+            assert ev["onnx_score"] >= 0.75
+            assert ev["risk_score"] >= 0.75
+            assert isinstance(ev["inference_ms"], float) and ev["inference_ms"] >= 0.0
+            assert "base64" in ev["obfuscation_flags"]
+            assert len(ev["flagged_spans"]) >= 1
+
+            import json
+            import jsonschema
+
+            schema = json.loads(
+                (ROOT / "contracts" / "telemetry" / "telemetry.schema.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            jsonschema.validate(instance=ev, schema=schema)
         finally:
             await engine.close()
 

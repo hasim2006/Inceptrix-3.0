@@ -384,6 +384,7 @@ class AirlockProxyEngine:
             or self.semantic_scorer.quick_has_suspicious_or_obfuscation(arguments)
         )
         should_call_onnx = should_score_remote or should_score_local
+        onnx_resp: OnnxEvalResponse | None = None
 
         if should_call_onnx and schema_status != SchemaStatus.DRIFT_DETECTED:
             eval_req = OnnxEvalRequest(
@@ -466,6 +467,10 @@ class AirlockProxyEngine:
                 reason=policy.reason,
                 ghost_tool_used=ghost_used,
                 onnx_score=onnx_score if should_call_onnx else None,
+                risk_score=onnx_resp.risk_score if onnx_resp is not None else None,
+                inference_ms=onnx_resp.inference_ms if onnx_resp is not None else None,
+                obfuscation_flags=onnx_resp.obfuscation_flags if onnx_resp is not None else [],
+                flagged_spans=onnx_resp.flagged_spans if onnx_resp is not None else [],
             )
         )
         return response
