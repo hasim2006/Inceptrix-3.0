@@ -179,4 +179,3 @@ def test_scanner_excludes_demo_fixtures_by_default_and_supports_flag() -> None:
     assert inc_payload["risk_score"] > 0
     assert any(f["file_path"].startswith("examples/") for f in inc_payload["findings"])
     assert inc_payload["scan_ms"] < 10_000.0
-

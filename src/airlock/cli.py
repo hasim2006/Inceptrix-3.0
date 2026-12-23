@@ -61,7 +61,7 @@ def serve_onnx(
     host: str = typer.Option("127.0.0.1", help="Bind address"),
     port: int = typer.Option(9001, help="HTTP port for standalone Tier 2 scorer"),
 ) -> None:
-    """Start the standalone offline CPU Tier 2 ONNX scoring service (/score, /v1/evaluate, /healthz)."""
+    """Start standalone offline Tier 2 ONNX scoring service (/score, /v1/evaluate, /healthz)."""
     from airlock.onnx.service import create_onnx_app
 
     uvicorn.run(create_onnx_app(), host=host, port=port, log_level="warning")

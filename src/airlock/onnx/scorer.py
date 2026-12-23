@@ -140,7 +140,7 @@ _PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
     ),
 )
 
-# Non-ASCII multilingual patterns (Hindi, Russian, Greek, Chinese, Japanese) — skipped on pure ASCII.
+# Non-ASCII multilingual patterns (Hindi, Russian, Greek, Chinese, Japanese); skipped on ASCII.
 _NON_ASCII_PATTERNS: tuple[tuple[str, str, float, re.Pattern[str]], ...] = (
     (
         "prompt_injection",
