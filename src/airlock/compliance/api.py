@@ -43,7 +43,7 @@ from airlock.registry.schema_pinning import SchemaPinningRegistry
 from airlock.scanner.repo_scanner import RepoRiskScanner
 from airlock.telemetry.emitter import TelemetryEmitter
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(__file__).resolve().parents[3]
 WEB_DIR = ROOT_DIR / "web"
 TAINT_REGO_PATH = ROOT_DIR / "policies" / "airlock_taint.rego"
 COMPLIANCE_REGO_PATH = ROOT_DIR / "policies" / "airlock_compliance.rego"

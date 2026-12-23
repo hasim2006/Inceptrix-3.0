@@ -33,7 +33,7 @@ from airlock.auth.ephemeral_broker import BrokerError, EphemeralCredentialBroker
 from airlock.auth.identity_broker import AuthError, IdentityVerifier
 from airlock.compliance.exporter import ComplianceExporter
 from airlock.compliance.mapper import ComplianceMapper
-from airlock.compliance_api import build_compliance_router, verify_admin_access
+from airlock.compliance.api import build_compliance_router, verify_admin_access
 from airlock.config import AirlockConfig
 from airlock.deception.canary_listener import GhostCanaryListener
 from airlock.deception.ghost_tool import GhostToolRouter

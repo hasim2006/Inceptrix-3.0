@@ -50,17 +50,25 @@ python -m airlock benchmark --iterations 500
 ## Layout
 
 ```text
-├── contracts/
-│   ├── compliance/ # OWASP ASI / SOC 2 / ISO 27001 / DPDP / CERT-In mapping & export schemas
-│   ├── onnx/       # gRPC protobuf and JSON Schema for ONNX evaluation
-│   └── telemetry/  # JSON Schema for telemetry handoff events
-├── docs/           # Architecture, integration, and policy compliance specs
-├── examples/       # Sample stdio MCP and local ONNX test servers
-├── isolation/      # Linux eBPF LSM C source and seccomp syscall denylist profile
-├── manifests/      # SHA-256 tool pin manifests
-├── models/         # Quantized INT8 ONNX semantic risk classifier
-├── policies/       # OPA/Rego taint and compliance policies
-├── src/airlock/    # Domain-organized Python 3.12 runtime package
-├── tests/          # Unit and integration tests
-└── web/            # Localhost workbench frontend & reverse proxy
+├── src/airlock/        # Backend Python 3.12 runtime (organized by domain)
+│   ├── auth/           # JWT & RFC 9068/8693 intent-bound ephemeral broker
+│   ├── compliance/     # OWASP/SOC 2/ISO/DPDP/CERT-In mapper, Ed25519 exporter, Control Plane API
+│   ├── deception/      # GhostTool decoy router & canary honey-token listener
+│   ├── isolation/      # Linux seccomp-bpf, NO_NEW_PRIVS & RLIMIT process wrapper
+│   ├── onnx/           # Tier 2 de-obfuscation normalizer & INT8 ONNX risk scorer
+│   ├── policy/         # OPA/Rego stateful taint engine & HITL step-up approvals
+│   ├── proxy/          # Tier 1 MCP JSON-RPC 2.0 proxy & SEP-1865 MCP App
+│   ├── registry/       # SHA-256 canonical tool schema pinning registry
+│   ├── scanner/        # 60-second repo & MCP config risk scanner
+│   └── telemetry/      # Real-time WS/SSE/JSONL telemetry emitter
+├── web/                # Frontend workbench UI & Node reverse proxy (:4173)
+├── policies/           # OPA/Rego taint and compliance policies
+├── isolation/          # Linux eBPF LSM C source, Makefile & seccomp profile
+├── contracts/          # JSON Schemas & gRPC protobuf (onnx, telemetry, compliance)
+├── manifests/          # SHA-256 tool pin manifests
+├── models/             # Quantized INT8 ONNX semantic risk classifier
+├── examples/           # Sample MCP, ONNX, and reproducible victim stack servers
+├── scripts/            # 1-click unguarded vs protected 3-vector attack scripts
+├── tests/              # Domain unit, integration, and eval harness tests
+└── docs/               # Architecture, integration, and compliance specs
 ```
