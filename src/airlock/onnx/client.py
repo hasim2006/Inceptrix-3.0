@@ -58,8 +58,6 @@ class OnnxClient:
                 should_deceive=bool(data.get("should_deceive", False)),
                 inference_ms=float(data.get("inference_ms", elapsed_ms)),
                 model_version=str(data.get("model_version", "onnx-v1")),
-                obfuscation_flags=list(data.get("obfuscation_flags", [])),
-                flagged_spans=list(data.get("flagged_spans", [])),
             )
         except Exception as exc:
             self._consecutive_failures += 1
