@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import hmac
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -38,47 +37,30 @@ def _parse_utc(ts: str) -> datetime:
     return datetime.fromisoformat(cleaned).astimezone(timezone.utc)
 
 
-def verify_signed_export_detail(
-    bundle: dict[str, Any],
-    trusted_public_key_pem: str | None = None,
-) -> tuple[bool, str]:
-    """Verify SHA-256 digest, Ed25519 signature, and optional pinned issuer public key."""
+def verify_signed_export(bundle: dict[str, Any]) -> bool:
+    """Verify payload SHA-256 integrity and Ed25519 signature of an exported bundle."""
     sig_block = bundle.get("signature")
-    if not isinstance(sig_block, dict) or sig_block.get("algorithm") != "Ed25519":
-        return False, "Missing or unsupported Ed25519 signature block"
+    if not isinstance(sig_block, dict):
+        return False
+    if sig_block.get("algorithm") != "Ed25519":
+        return False
 
     unsigned = {k: v for k, v in bundle.items() if k != "signature"}
     canonical = _canonical_json(unsigned)
     actual_sha = hashlib.sha256(canonical).hexdigest()
     if actual_sha != sig_block.get("payload_sha256"):
-        return False, "SHA-256 payload digest mismatch (ledger tampered after signing)"
+        return False
 
     try:
-        raw_pem = sig_block["public_key_pem"]
-        if not isinstance(raw_pem, str):
-            return False, "Invalid public key format"
-        if trusted_public_key_pem is not None and not hmac.compare_digest(
-            raw_pem.strip(), trusted_public_key_pem.strip()
-        ):
-            return False, "Untrusted signing public key (does not match pinned issuer key)"
-
-        public_key = serialization.load_pem_public_key(raw_pem.encode("utf-8"))
+        pub_pem = sig_block["public_key_pem"].encode("utf-8")
+        public_key = serialization.load_pem_public_key(pub_pem)
         if not isinstance(public_key, Ed25519PublicKey):
-            return False, "Unsupported public key algorithm"
+            return False
         signature = base64.b64decode(sig_block["sig_b64"])
         public_key.verify(signature, canonical)
-        return True, "Ed25519 signature and SHA-256 digest verified"
-    except (KeyError, ValueError, TypeError, AttributeError, InvalidSignature):
-        return False, "Invalid Ed25519 signature"
-
-
-def verify_signed_export(
-    bundle: dict[str, Any],
-    trusted_public_key_pem: str | None = None,
-) -> bool:
-    """Verify payload SHA-256 integrity, Ed25519 signature, and optional pinned issuer key."""
-    ok, _ = verify_signed_export_detail(bundle, trusted_public_key_pem=trusted_public_key_pem)
-    return ok
+        return True
+    except (KeyError, ValueError, InvalidSignature):
+        return False
 
 
 class ComplianceExporter:
