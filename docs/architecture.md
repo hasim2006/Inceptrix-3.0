@@ -1,6 +1,6 @@
-# Airlock System Architecture
+# Airlock System Architecture (INCEPTRIX 3.0)
 
-Runtime security proxy, taint tracking, deception routing, and compliance export architecture for MCP agents.
+**Tagline:** *Safe Boundaries for Intelligence Unbound.*
 
 ## 1. End-to-End Architecture
 
@@ -59,5 +59,5 @@ Every tool interception emits an immutable JSON event:
 1. **MCP Rug-Pull / Tool Poisoning**: Upstream MCP servers dynamically mutating tool descriptions or `inputSchema` after approval. Stopped immediately by canonical SHA-256 pinning (`schema_status = DRIFT_DETECTED`).
 2. **Cross-Turn Data Exfiltration (Lethal Trifecta)**: Agent reads untrusted external data (`TAINTED_INPUT`) or local secrets (`SENSITIVE_READ`), then attempts an external sink (`http_post`, `send_email`, `shell_exec`). Stopped by stateful OPA/Rego taint transitions + ONNX semantic inspection.
 3. **Prompt Injection inside Tool Outputs**: Untrusted tool outputs are flagged by ONNX scoring and taint-marked before re-entering agent context.
-4. **Kernel Escape / Lateral Movement**: Even if a tool process is allowed, on Linux the sandbox sets `PR_SET_NO_NEW_PRIVS`, applies `RLIMIT_AS`/`RLIMIT_NOFILE`, and enforces a classic `seccomp-bpf` filter blocking `ptrace`/`mount`/`bpf`/`unshare` at syscall entry (`EPERM`). A CO-RE eBPF object (`isolation/ebpf/airlock_lsm.bpf.o`, `lsm/bprm_check_security` + `cgroup/connect4`) is compiled for BPF-LSM-enabled Linux hosts; Windows hosts run in `SIMULATED_AUDIT` mode.
+4. **Kernel Escape / Lateral Movement**: Even if a tool process is allowed, the eBPF/seccomp wrapper strips `NO_NEW_PRIVS`, blocks `ptrace`/`mount`/`bpf`, restricts outbound IPv4 sockets, and audits `bprm_check_security`.
 5. **Active Deception (GhostTool)**: Rather than returning a blunt error that tips off an adaptive prompt-injected agent to retry a different bypass, `GHOST_ROUTE` feeds realistic honey-tokens and fake HTTP 200 acknowledgments while alerting SOC analysts in real time.
