@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = fs.realpathSync(path.resolve(__dirname));
-const PORT = Number(process.env.AIRLOCK_WEB_PORT || 4173);
+const PORT = Number(process.env.PORT || process.env.AIRLOCK_WEB_PORT || 4173);
 const HOST = process.env.AIRLOCK_WEB_HOST || "127.0.0.1";
 const API_URL = resolveApiUrl(
   process.env.AIRLOCK_API_URL || process.env.AIRLOCK_BACKEND_URL || "http://127.0.0.1:8080"
