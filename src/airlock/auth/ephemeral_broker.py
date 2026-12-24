@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import time
 import uuid
@@ -65,18 +64,9 @@ class EphemeralCredentialBroker:
         self.issuer = issuer
         self.default_audience = default_audience
         self.default_ttl_seconds = default_ttl_seconds
-        self._consumed_jtis: dict[str, tuple[int, int]] = {}
-        self._revoked_jtis: dict[str, int] = {}
+        self._consumed_jtis: dict[str, int] = {}
+        self._revoked_jtis: set[str] = set()
         self._lock = Lock()
-
-    def _prune_expired_locked(self, now: int) -> None:
-        """Remove expired JTI entries to prevent unbounded memory growth."""
-        expired_consumed = [k for k, (_, exp) in self._consumed_jtis.items() if exp <= now]
-        for k in expired_consumed:
-            del self._consumed_jtis[k]
-        expired_revoked = [k for k, exp in self._revoked_jtis.items() if exp > 0 and exp <= now]
-        for k in expired_revoked:
-            del self._revoked_jtis[k]
 
     def issue_subject_token(
         self,
@@ -87,25 +77,17 @@ class EphemeralCredentialBroker:
         client_id: str = "airlock-agent-runtime",
     ) -> str:
         """Mint an RFC 9068 compliant JWT subject token for an autonomous agent."""
-        clean_agent = agent_id.strip()
-        if not clean_agent:
-            raise BrokerError("agent_id must be non-empty")
-        if not allowed_tools:
-            raise BrokerError("allowed_tools must contain at least one tool")
-
         now = int(time.time())
-        ttl = max(5, min(int(ttl_seconds), 3600))
         jti = f"subj-{uuid.uuid4().hex[:16]}"
         payload = {
             "iss": self.issuer,
-            "sub": clean_agent,
+            "sub": agent_id,
             "aud": self.default_audience,
             "client_id": client_id,
             "iat": now,
             "nbf": now,
-            "exp": now + ttl,
+            "exp": now + ttl_seconds,
             "jti": jti,
-            "token_use": "subject",
             "scope": " ".join(scopes or ["mcp:tools:invoke"]),
             "allowed_tools": list(allowed_tools),
         }
@@ -129,35 +111,21 @@ class EphemeralCredentialBroker:
     ) -> EphemeralTokenBundle:
         """Perform RFC 8693 Token Exchange into a single-task intent-bound token."""
         if grant_type != RFC8693_GRANT_TYPE:
-            raise BrokerError("Unsupported grant_type")
-        clean_tool = tool_name.strip()
-        if not clean_tool:
-            raise BrokerError("tool_name must be non-empty")
-        if max_uses < 1 or max_uses > 100:
-            raise BrokerError("max_uses must be between 1 and 100")
+            raise BrokerError(f"Unsupported grant_type: {grant_type}")
 
         subj_claims = self._decode_jwt(subject_token, expected_aud=self.default_audience)
-        if subj_claims.get("token_use", "subject") != "subject":
-            raise BrokerError("Only subject tokens may be exchanged via RFC 8693")
-
-        now = int(time.time())
-        subj_jti = str(subj_claims.get("jti", ""))
-        with self._lock:
-            self._prune_expired_locked(now)
-            if subj_jti in self._revoked_jtis:
-                raise BrokerError(f"Subject token jti '{subj_jti}' has been revoked")
-
         allowed_tools = list(subj_claims.get("allowed_tools", []))
-        if clean_tool not in allowed_tools and "*" not in allowed_tools:
+        if allowed_tools and tool_name not in allowed_tools and "*" not in allowed_tools:
             raise BrokerError(
-                f"Subject '{subj_claims.get('sub')}' lacks scope for tool '{clean_tool}'"
+                f"Subject '{subj_claims.get('sub')}' lacks scope for tool '{tool_name}'"
             )
 
+        now = int(time.time())
         ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl_seconds
-        ttl = max(5, min(int(ttl), 300))
+        ttl = max(5, min(ttl, 300))
         target_aud = audience or self.default_audience
         jti = f"eph-{uuid.uuid4().hex[:16]}"
-        intent_digest = compute_intent_digest(clean_tool, arguments)
+        intent_digest = compute_intent_digest(tool_name, arguments)
 
         claims: dict[str, Any] = {
             "iss": self.issuer,
@@ -168,12 +136,11 @@ class EphemeralCredentialBroker:
             "nbf": now,
             "exp": now + ttl,
             "jti": jti,
-            "token_use": "ephemeral",
-            "scope": f"mcp:tool:{clean_tool}",
-            "allowed_tools": [clean_tool],
+            "scope": f"mcp:tool:{tool_name}",
+            "allowed_tools": [tool_name],
             "intent_digest": intent_digest,
-            "max_uses": int(max_uses),
-            "parent_jti": subj_jti,
+            "max_uses": max_uses,
+            "parent_jti": subj_claims.get("jti"),
         }
         if actor_agent_id:
             claims["act"] = {"sub": actor_agent_id}
@@ -206,25 +173,16 @@ class EphemeralCredentialBroker:
         aud = expected_audience or self.default_audience
         claims = self._decode_jwt(token, expected_aud=aud)
 
-        if claims.get("token_use") == "subject":
-            raise BrokerError(
-                "Subject token cannot be used directly; exchange via RFC 8693 first"
-            )
-
         jti = str(claims.get("jti", ""))
         if not jti:
             raise BrokerError("Token missing mandatory 'jti' claim")
 
-        now = int(time.time())
-        exp = int(claims.get("exp", now + 300))
-
         with self._lock:
-            self._prune_expired_locked(now)
             if jti in self._revoked_jtis:
                 raise BrokerError(f"Token jti '{jti}' has been revoked")
 
-            max_uses = max(1, int(claims.get("max_uses", 1)))
-            uses, _ = self._consumed_jtis.get(jti, (0, exp))
+            max_uses = int(claims.get("max_uses", 1))
+            uses = self._consumed_jtis.get(jti, 0)
             if uses >= max_uses:
                 raise BrokerError(f"Ephemeral token replay blocked (jti={jti})")
 
@@ -232,32 +190,25 @@ class EphemeralCredentialBroker:
             if tool_name not in allowed_tools and "*" not in allowed_tools:
                 raise BrokerError(f"Tool '{tool_name}' outside downscoped capability")
 
-            expected_digest = str(claims.get("intent_digest", ""))
-            if not expected_digest:
-                raise BrokerError("Token missing mandatory 'intent_digest' claim")
+            expected_digest = claims.get("intent_digest")
             actual_digest = compute_intent_digest(tool_name, arguments)
-            if not hmac.compare_digest(expected_digest, actual_digest):
+            if expected_digest and expected_digest != actual_digest:
                 raise BrokerError(
                     "Intent-bound capability mismatch: arguments or tool drifted from signed intent"
                 )
 
             if consume:
-                self._consumed_jtis[jti] = (uses + 1, exp)
+                self._consumed_jtis[jti] = uses + 1
 
         return claims
 
-    def revoke_jti(self, jti: str, expires_at: int = 0) -> None:
+    def revoke_jti(self, jti: str) -> None:
         """Immediately revoke an issued token JTI."""
-        clean_jti = jti.strip()
-        if not clean_jti:
-            raise BrokerError("jti must be non-empty")
         with self._lock:
-            self._revoked_jtis[clean_jti] = expires_at
+            self._revoked_jtis.add(jti)
 
     def _decode_jwt(self, token: str, expected_aud: str) -> dict[str, Any]:
         raw = token.removeprefix("Bearer ").strip()
-        if not raw:
-            raise BrokerError("Missing bearer token")
         try:
             return jwt.decode(
                 raw,
@@ -267,11 +218,5 @@ class EphemeralCredentialBroker:
                 issuer=self.issuer,
                 options={"require": ["exp", "iat", "sub", "aud", "iss", "jti"]},
             )
-        except jwt.ExpiredSignatureError as exc:
-            raise BrokerError("RFC 9068 validation failed: token expired") from exc
-        except jwt.InvalidAudienceError as exc:
-            raise BrokerError("RFC 9068 validation failed: invalid audience") from exc
-        except jwt.InvalidIssuerError as exc:
-            raise BrokerError("RFC 9068 validation failed: invalid issuer") from exc
         except jwt.PyJWTError as exc:
-            raise BrokerError("RFC 9068 validation failed: invalid token") from exc
+            raise BrokerError(f"RFC 9068 validation failed: {exc}") from exc
