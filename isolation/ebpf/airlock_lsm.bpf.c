@@ -4,14 +4,11 @@
 //   1. lsm/bprm_check_security: blocks unauthorized shell/binary spawns from contained agent PIDs
 //   2. cgroup/connect4: blocks unauthorized outbound IPv4 sockets (exfiltration sink containment)
 
-#include "vmlinux.h"
+#include <linux/bpf.h>
+#include <linux/errno.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>
 #include <bpf/bpf_tracing.h>
-
-#ifndef EPERM
-#define EPERM 1
-#endif
 
 char LICENSE[] SEC("license") = "Apache-2.0";
 
@@ -28,7 +25,7 @@ struct airlock_kernel_event {
     char comm[16];
 };
 
-// Map of PIDs placed under Airlock containment (value = flags: bit 0 = block_exec, bit 1 = block_net)
+// Map of PIDs placed under Airlock containment (value = policy flags: bit 0 = block_exec, bit 1 = block_net)
 struct {
     __uint(type, BPF_MAP_TYPE_HASH);
     __uint(max_entries, MAX_CONTAINED_PIDS);
@@ -36,7 +33,7 @@ struct {
     __type(value, __u32);
 } contained_pids SEC(".maps");
 
-// Allowlisted destination ports (host byte order) for contained tool processes
+// Allowlisted destination ports (host byte order) for contained tool processes (e.g., 8080, 9001)
 struct {
     __uint(type, BPF_MAP_TYPE_HASH);
     __uint(max_entries, MAX_ALLOWED_PORTS);
@@ -50,9 +47,7 @@ struct {
     __uint(max_entries, 1 << 16);
 } kernel_events SEC(".maps");
 
-static __always_inline void emit_event(
-    __u32 pid, __u32 hook_type, __u32 daddr, __u16 dport, __u16 action
-) {
+static __always_inline void emit_event(__u32 pid, __u32 hook_type, __u32 daddr, __u16 dport, __u16 action) {
     struct airlock_kernel_event *evt = bpf_ringbuf_reserve(&kernel_events, sizeof(*evt), 0);
     if (!evt) {
         return;
