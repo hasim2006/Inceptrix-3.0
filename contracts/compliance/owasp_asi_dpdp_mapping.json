@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "project": "INCEPTRIX 3.0 — Airlock",
   "owner": "Security Policy, Identity & Compliance Engineering",
-  "handoff_targets": ["Tier 1 Proxy & Isolation", "ONNX Semantic Guard & Telemetry"],
+  "handoff_targets": ["Hasim (Tier 1 Proxy & Isolation)", "Arnab (ONNX Semantic Guard & Telemetry)"],
   "description": "Master OWASP Agentic Top 10 (ASI01-ASI10), SOC 2, ISO/IEC 27001:2022, India DPDP Rules 2025, and CERT-In 6-hour incident control-mapping definitions.",
   "regulatory_frameworks": {
     "OWASP_ASI_2026": {
