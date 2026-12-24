@@ -9,7 +9,7 @@ BACKEND_PID=$!
 cleanup() {
   kill "$BACKEND_PID" 2>/dev/null || true
 }
-trap cleanup INT TERM EXIT
+trap cleanup INT TERM
 
 # Wait until FastAPI backend is ready before opening public web proxy
 python - <<'PY'
@@ -17,7 +17,7 @@ import time
 import urllib.request
 
 url = "http://127.0.0.1:8080/healthz"
-for _ in range(60):
+for _ in range(90):
     try:
         with urllib.request.urlopen(url, timeout=2) as resp:
             if resp.status == 200:

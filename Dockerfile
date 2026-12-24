@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 COPY pyproject.toml README.md LICENSE ./
 COPY src/ ./src/
 RUN python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir .
+    && python -m pip install --no-cache-dir -e .
 
 COPY contracts/ ./contracts/
 COPY docs/ ./docs/
@@ -29,7 +29,8 @@ COPY policies/ ./policies/
 COPY scripts/ ./scripts/
 COPY web/ ./web/
 
-RUN chmod +x /app/scripts/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /app/scripts/docker-entrypoint.sh \
+    && chmod +x /app/scripts/docker-entrypoint.sh
 
 EXPOSE 4173
 
