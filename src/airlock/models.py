@@ -95,8 +95,6 @@ class OnnxEvalResponse(BaseModel):
     should_deceive: bool = False
     inference_ms: float = 0.0
     model_version: str = "onnx-v1"
-    obfuscation_flags: list[str] = Field(default_factory=list)
-    flagged_spans: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class PolicyDecision(BaseModel):
