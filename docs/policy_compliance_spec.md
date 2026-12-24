@@ -1,7 +1,7 @@
 # Airlock Technical Policy, Identity & Compliance Specification
 
 **Owner:** Security Policy, Identity & Compliance Engineering (INCEPTRIX 3.0)  
-**Handoff Consumers:** Tier 1 Proxy & Isolation, Local ONNX & Telemetry
+**Handoff Consumers:** Tier 1 Proxy & Isolation (Hasim), Local ONNX & Telemetry (Arnab)
 
 ---
 
@@ -11,10 +11,10 @@ Airlock enforces deterministic, fail-closed control-flow boundaries in [`policie
 
 ### Taint Lattice
 Sessions start at `CLEAN` and transition monotonically (never downgraded within an active session):
-- `CLEAN` -> `TAINTED_INPUT` on untrusted external read (`web_fetch`, `read_email`, `scrape_url`, `fetch_issue`, `browse_page`)
-- `CLEAN` / `TAINTED_INPUT` -> `SENSITIVE_READ` on secret/credential access (`read_secret`, `read_env`, `dump_credentials`, `query_secrets_db`, `read_private_file`)
-- `TAINTED_INPUT` / `SENSITIVE_READ` + exfiltration sink (`http_post`, `send_email`, `webhook_send`, `shell_exec`, `upload_file`, `dns_lookup`) -> `GHOST_ROUTE` (`next_taint = HIGH_RISK`)
-- `schema_status == DRIFT_DETECTED` or `CANARY_TRIGGERED` -> `GHOST_ROUTE` (`next_taint = COMPROMISED`, permanent session trap)
+- `CLEAN` → `TAINTED_INPUT` on untrusted external read (`web_fetch`, `read_email`, `scrape_url`, `fetch_issue`, `browse_page`)
+- `CLEAN` / `TAINTED_INPUT` → `SENSITIVE_READ` on secret/credential access (`read_secret`, `read_env`, `dump_credentials`, `query_secrets_db`, `read_private_file`)
+- `TAINTED_INPUT` / `SENSITIVE_READ` + exfiltration sink (`http_post`, `send_email`, `webhook_send`, `shell_exec`, `upload_file`, `dns_lookup`) → `GHOST_ROUTE` (`next_taint = HIGH_RISK`)
+- `schema_status == DRIFT_DETECTED` or `CANARY_TRIGGERED` → `GHOST_ROUTE` (`next_taint = COMPROMISED`, permanent session trap)
 
 ---
 
@@ -57,7 +57,7 @@ Export schema: [`contracts/compliance/compliance_export.schema.json`](../contrac
 - **Mode 1 (`AUDIT_DOSSIER`)**: Hash-chained (`prev_hash_sha256` -> `chain_hash_sha256`) event ledger enriched with OWASP/SOC 2/ISO 27001/DPDP controls and signed with **Ed25519**.
 - **Mode 2 (`CERT_IN_6H_PACKET`)**: Adds a dedicated `cert_in_packet` with `first_detected_at`, `six_hour_deadline_utc`, `sla_status`, `affected_agents`, `indicators_of_compromise`, `containment_actions`, and `dpdp_rule7_intimation_required`.
 
-### Programmatic Usage
+### Handoff Usage for Hasim & Arnab
 ```python
 from airlock.compliance import ComplianceExporter, ComplianceMapper, ExportMode
 
