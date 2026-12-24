@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>INCEPTRIX 3.0 — Airlock | Security Policy, Identity &amp; Compliance Plane</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=7" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -14,21 +14,8 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#top" class="brand" aria-label="Inceptrix Airlock Home">
-        <svg class="brand-mark" viewBox="0 0 36 32" fill="none">
-          <path d="M18 2L33 29H23.5L18 18.8L12.5 29H3L18 2Z" fill="url(#lg)"/>
-          <path d="M18 12.5L22 20H14L18 12.5Z" fill="#060c0f"/>
-          <defs>
-            <linearGradient id="lg" x1="3" y1="2" x2="33" y2="29">
-              <stop stop-color="#a5a0ee"/>
-              <stop offset="1" stop-color="#5a53c2"/>
-            </linearGradient>
-          </defs>
-        </svg>
-        <span class="brand-stack">
-          <span class="brand-wordmark">INCEPTRIX 3.0</span>
-          <span class="brand-sub">AIRLOCK</span>
-        </span>
+      <a href="#top" class="brand" aria-label="Inceptrix Airlock Home"><svg class="brand-mark" viewBox="0 0 36 32" fill="none"><path d="M18 2L33 29H23.5L18 18.8L12.5 29H3L18 2Z" fill="url(#lg)"/><path d="M18 12.5L22 20H14L18 12.5Z" fill="#060c0f"/><defs><linearGradient id="lg" x1="3" y1="2" x2="33" y2="29"><stop stop-color="#a5a0ee"/><stop offset="1" stop-color="#5a53c2"/></linearGradient></defs></svg>
+        <span class="brand-stack"><span class="brand-wordmark">INCEPTRIX 3.0</span><span class="brand-sub">AIRLOCK</span></span>
       </a>
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="#control-plane" class="nav-link">Product</a>
@@ -38,8 +25,8 @@
         <a href="#console" class="nav-link" data-jump-tab="exporter">Evidence</a>
       </nav>
       <div class="topbar-actions">
-        <button type="button" class="btn-ghost" id="btn-verify-schema">Compliance Schema</button>
-        <a href="#console" class="btn-lime btn-sm" data-jump-tab="overview">Open Console <span aria-hidden="true">&rarr;</span></a>
+        <button type="button" class="btn-ghost" id="btn-verify-schema">Handoff Schema</button>
+        <a href="#console" class="btn-lime btn-sm" data-jump-tab="overview">Request a Demo <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
   </header>
@@ -53,7 +40,7 @@
           <p class="hero-subtitle">Inspect every tool call. Enforce intent-bound access. Detect adversarial payloads. Keep autonomous workflows observable and controlled.</p>
           <div class="hero-cta-row">
             <a href="#console" class="btn-lime btn-lg" data-jump-tab="overview">Explore the Platform <span aria-hidden="true">&rarr;</span></a>
-            <button type="button" class="btn-outline-pill" id="btn-run-trifecta-hero"><span class="play-ring" aria-hidden="true">&#9654;</span>Run Lethal Trifecta Trace</button>
+            <button type="button" class="btn-outline-pill" id="btn-run-trifecta-hero"><span class="play-ring" aria-hidden="true">&#9654;</span>See the Architecture</button>
           </div>
           <div class="hero-micro-tags"><span class="micro-rule"></span><span>MCP-NATIVE</span><span class="sep">/</span><span>LOCAL INFERENCE</span><span class="sep">/</span><span>POLICY-DRIVEN</span></div>
         </div>
@@ -113,7 +100,7 @@
               <span>GhostTool<br/>Canaries</span>
             </button>
 
-            <button type="button" class="arch-node node-br" data-jump-tab="exporter" data-hint="Exports tamper-proof Ed25519 signed OWASP, SOC 2, DPDP &amp; CERT-In 6h packets">
+            <button type="button" class="arch-node node-br" data-jump-tab="exporter" data-hint="Exports tamper-proof Ed25519 signed OWASP, SOC 2, DPDP & CERT-In 6h packets">
               <span class="node-icon">&#9776;</span>
               <span>Signed Audit<br/>Exporter</span>
             </button>
@@ -129,19 +116,12 @@
 
     <section class="control-plane" id="control-plane">
       <h2 class="section-title">One control plane.<br/><em>Multiple enforcement layers.</em></h2>
-      <div class="cp-grid">
-        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7z"/></svg></span><strong>Runtime<br/>Interception</strong><span>Intercept MCP tool calls in real time.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg></span><strong>Schema<br/>Integrity</strong><span>Pin and verify tool schemas.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="inspector"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><strong>Semantic<br/>Inspection</strong><span>De-obfuscate and score payloads.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><strong>Stateful<br/>Policy Engine</strong><span>Enforce rules with OPA/Rego.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="canary"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-3 14-3 16 0v3c0 3-3 5-5 5h-1l-2-2-2 2H9c-2 0-5-2-5-5z"/></svg></span><strong>Active<br/>Deception</strong><span>Deploy canary tools.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="exporter"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 13h6M10 17h6"/></svg></span><strong>Compliance<br/>Evidence</strong><span>Generate audit-ready reports.</span></button>
-      </div>
+      <div class="cp-grid"><button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7z"/></svg></span><strong>Runtime<br/>Interception</strong><span>Intercept MCP tool calls in real time.</span></button><button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg></span><strong>Schema<br/>Integrity</strong><span>Pin and verify tool schemas.</span></button><button type="button" class="cp-item" data-jump-tab="canary"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><strong>Semantic<br/>Inspection</strong><span>Detect adversarial payloads.</span></button><button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><strong>Stateful<br/>Policy Engine</strong><span>Enforce rules with OPA/Rego.</span></button><button type="button" class="cp-item" data-jump-tab="canary"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-3 14-3 16 0v3c0 3-3 5-5 5h-1l-2-2-2 2H9c-2 0-5-2-5-5z"/></svg></span><strong>Active<br/>Deception</strong><span>Deploy canary tools.</span></button><button type="button" class="cp-item" data-jump-tab="exporter"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 13h6M10 17h6"/></svg></span><strong>Compliance<br/>Evidence</strong><span>Generate audit-ready reports.</span></button></div>
     </section>
 
     <section class="how-airlock" id="how-airlock">
       <div class="how-steps">
-        <h2 class="section-title sm">How AIRLOCK<br/>Works</h2>
+        <h2 class="section-title sm">How AIRLOCK<br/>Works?</h2>
         <div class="step"><span class="step-n">01</span><div><b>Intercept</b><span>MCP tool call</span></div></div><span class="step-arrow">&rarr;</span>
         <div class="step"><span class="step-n">02</span><div><b>Inspect</b><span>payload and schema</span></div></div><span class="step-arrow">&rarr;</span>
         <div class="step"><span class="step-n">03</span><div><b>Evaluate</b><span>policy and enforce decision</span></div></div><span class="step-arrow">&rarr;</span>
@@ -149,63 +129,26 @@
       </div>
       <div class="ops-wrap">
         <div class="ops-mock">
-          <aside class="ops-side" aria-label="Operations Views">
-            <div class="ops-brand">
-              <svg class="brand-mark" viewBox="0 0 36 32" fill="none">
-                <path d="M18 2L33 29H23.5L18 18.8L12.5 29H3L18 2Z" fill="#847de0"/>
-                <path d="M18 12.5L22 20H14L18 12.5Z" fill="#060c0f"/>
-              </svg>
-              AIRLOCK
-            </div>
-            <button type="button" class="ops-side-btn on" data-jump-tab="overview">Dashboard</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="overview">Attack Graph</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="rego">Policies</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="compliance">Compliance</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="broker">Credentials</button>
-          </aside>
+          <aside class="ops-side"><div class="ops-brand"><svg class="brand-mark" viewBox="0 0 36 32" fill="none"><path d="M18 2L33 29H23.5L18 18.8L12.5 29H3L18 2Z" fill="#847de0"/><path d="M18 12.5L22 20H14L18 12.5Z" fill="#060c0f"/><defs><linearGradient  x1="3" y1="2" x2="33" y2="29"><stop stop-color="#a5a0ee"/><stop offset="1" stop-color="#5a53c2"/></linearGradient></defs></svg> AIRLOCK</div>
+            <span class="on">Dashboard</span><span>Attack Graph</span><span>Policies</span><span>Compliance</span><span>Settings</span></aside>
           <div class="ops-main">
-            <div class="ops-head"><b>Security Operations</b><span class="live">&#9679; Live</span></div>
-            <p class="ops-sub">Causal chain for the most recent flagged or inspected tool call</p>
+            <div class="ops-head"><b>Security Operations</b><span class="live">● Live</span></div><p class="ops-sub">Causal chain for the last flagged tool call</p>
             <svg viewBox="0 0 640 230" class="ops-graph" fill="none" font-family="Inter,sans-serif">
-              <defs>
-                <marker id="av" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#847de0"/></marker>
-                <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ff6b7a"/></marker>
-              </defs>
-              <path id="ops-edge-call" d="M112 56H176" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
-              <path id="ops-edge-allow" d="M288 56H352" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
-              <path id="ops-edge-token" d="M464 56H528" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
-              <path id="ops-edge-taint" d="M232 82V152" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
-              <path id="ops-edge-decoy" d="M288 178H352" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
-              <g font-size="9.5" fill="#6f81a3" text-anchor="middle" letter-spacing=".06em">
-                <text x="144" y="46">CALL</text><text x="320" y="46">ALLOW</text><text x="496" y="46">TOKEN</text>
-                <text x="258" y="122" text-anchor="start" fill="#ff6b7a">TAINT</text><text x="320" y="168" fill="#ff6b7a">DECOY</text>
-              </g>
-              <rect id="ops-node-agent" x="0" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#8fb0e0" stroke-width="1.2"/><text x="56" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Agent</text><text x="56" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Requests tool</text>
-              <rect id="ops-node-proxy" x="176" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#847de0" stroke-width="1.2"/><text x="232" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">MCP Proxy</text><text x="232" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Intercepts call</text>
-              <rect id="ops-node-tool" x="352" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#8fb0e0" stroke-width="1.2"/><text x="408" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Tool</text><text x="408" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Real execution</text>
-              <rect id="ops-node-broker" x="528" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#847de0" stroke-width="1.2"/><text x="584" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Token Broker</text><text x="584" y="70" text-anchor="middle" font-size="10" fill="#8294b5">60s scoped token</text>
-              <rect id="ops-node-taint" x="176" y="152" width="112" height="52" rx="9" fill="#1d1020" stroke="#ff6b7a" stroke-width="1.2"/><text x="232" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Tainted Payload</text><text x="232" y="192" text-anchor="middle" font-size="10" fill="#8294b5">Untrusted input</text>
-              <rect id="ops-node-ghost" x="352" y="152" width="112" height="52" rx="9" fill="#1d1020" stroke="#ff6b7a" stroke-width="1.2"/><text x="408" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">GhostTool</text><text x="408" y="192" text-anchor="middle" font-size="10" fill="#8294b5">Canary decoy</text>
-            </svg>
+<defs><marker id="av" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#847de0"/></marker><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ff6b7a"/></marker></defs>
+<path d="M112 56H176" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
+<path d="M288 56H352" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
+<path d="M464 56H528" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
+<path d="M232 82V152" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path d="M288 178H352" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<g font-size="9.5" fill="#6f81a3" text-anchor="middle" letter-spacing=".06em"><text x="144" y="46">CALL</text><text x="320" y="46">ALLOW</text><text x="496" y="46">TOKEN</text><text x="258" y="122" text-anchor="start" fill="#ff6b7a">TAINT</text><text x="320" y="168" fill="#ff6b7a">DECOY</text></g>
+<rect x="0" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#8fb0e0" stroke-width="1.2"/><text x="56" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Agent</text><text x="56" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Requests tool</text><rect x="176" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#847de0" stroke-width="1.2"/><text x="232" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">MCP Proxy</text><text x="232" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Intercepts call</text><rect x="352" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#8fb0e0" stroke-width="1.2"/><text x="408" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Tool</text><text x="408" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Real execution</text><rect x="528" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#847de0" stroke-width="1.2"/><text x="584" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Token Broker</text><text x="584" y="70" text-anchor="middle" font-size="10" fill="#8294b5">60s scoped token</text>
+<rect x="176" y="152" width="112" height="52" rx="9" fill="#1d1020" stroke="#ff6b7a" stroke-width="1.2"/><text x="232" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Tainted Payload</text><text x="232" y="192" text-anchor="middle" font-size="10" fill="#8294b5">Untrusted input</text><rect x="352" y="152" width="112" height="52" rx="9" fill="#1d1020" stroke="#ff6b7a" stroke-width="1.2"/><text x="408" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">GhostTool</text><text x="408" y="192" text-anchor="middle" font-size="10" fill="#8294b5">Canary decoy</text>
+</svg>
           </div>
-          <aside class="ops-detail">
-            <b>Event Details</b><span class="flag" id="ops-flag">Waiting</span>
-            <dl>
-              <dt>Tool</dt><dd id="ops-tool">&mdash;</dd>
-              <dt>Schema</dt><dd id="ops-schema">&mdash;</dd>
-              <dt>Taint State</dt><dd id="ops-taint">&mdash;</dd>
-              <dt>Decision</dt><dd id="ops-decision">&mdash;</dd>
-              <dt>Latency</dt><dd id="ops-latency">&mdash;</dd>
-              <dt>Agent</dt><dd id="ops-agent">&mdash;</dd>
-              <dt>Control</dt><dd id="ops-control">&mdash;</dd>
-            </dl>
-          </aside>
+          <aside class="ops-detail"><b>Event Details</b><span class="flag">Flagged</span>
+            <dl><dt>Tool</dt><dd>search_fetch</dd><dt>Schema</dt><dd>Valid</dd><dt>Taint State</dt><dd class="bad">Tainted</dd><dt>Decision</dt><dd class="bad">Blocked</dd><dt>Latency</dt><dd>0.04 ms</dd><dt>Agent</dt><dd>agent-alpha-01</dd><dt>Control</dt><dd>ASI01 · ASI08</dd></dl></aside>
         </div>
-        <div class="ops-copy">
-          <h3>Gain complete visibility into agent activity.</h3>
-          <p>Visualize causal chains, track policy decisions, and explore real-time telemetry.</p>
-          <a href="#console" class="btn-outline-pill" data-jump-tab="overview">Open Workspace <span aria-hidden="true">&rarr;</span></a>
-        </div>
+        <div class="ops-copy"><h3>Gain complete visibility into agent activity.</h3><p>Visualize causal chains, track policy decisions, and explore real-time telemetry.</p><a href="#console" class="btn-outline-pill" data-jump-tab="overview">Open Workspace <span aria-hidden="true">&rarr;</span></a></div>
       </div>
     </section>
 
@@ -227,13 +170,13 @@
             <span class="serif-italic text-ice">Complete control.</span>
           </h2>
           <p class="platform-desc">
-            Inspect every security safeguard in plain English or switch any panel to raw cryptographic
-            proof and JSON telemetry. Every request executes live against the Airlock Python FastAPI backend.
+            See every security safeguard in plain English—or switch any panel to raw cryptographic
+            proof and JSON telemetry. Everything runs live against the local Airlock server.
           </p>
           <div class="lime-divider"></div>
 
           <div class="quick-scenarios">
-            <div class="qs-label">Live Attack Scenarios</div>
+            <div class="qs-label">One-Click Guided Demos</div>
             <button type="button" class="qs-btn" id="btn-scenario-trifecta">
               <span>01</span> Block Secret Leak (Lethal Trifecta)
             </button>
@@ -255,11 +198,11 @@
             </div>
             <div class="rail-m-row">
               <span>Triggered Controls</span>
-              <strong id="rail-controls">None (Baseline)</strong>
+              <strong id="rail-controls">ASI01, ASI08</strong>
             </div>
             <div class="rail-m-row">
               <span>Statutory Status</span>
-              <strong class="text-lime" id="rail-sla">NO INCIDENTS</strong>
+              <strong class="text-lime" id="rail-sla">WITHIN 6H SLA</strong>
             </div>
             <button type="button" class="rail-link" data-jump-tab="exporter">
               Open Signed Exporter &rarr;
@@ -281,7 +224,7 @@
             </div>
             <div class="console-status">
               <span class="dot-lime"></span>
-              <span id="console-health-label">Connecting...</span>
+              <span id="console-health-label">System Healthy &middot; Fail-Closed</span>
             </div>
           </div>
 
@@ -289,9 +232,6 @@
             <nav class="console-sidebar" aria-label="Console Views">
               <button type="button" class="side-tab active" data-tab="overview">Overview</button>
               <button type="button" class="side-tab" data-tab="rego">Taint &amp; Rego</button>
-              <button type="button" class="side-tab" data-tab="inspector">Tier 2 Inspector</button>
-              <button type="button" class="side-tab" data-tab="scanner">Repo Risk Scan</button>
-              <button type="button" class="side-tab" data-tab="approvals">Step-Up HITL <span class="tab-count hidden" id="approvals-badge">0</span></button>
               <button type="button" class="side-tab" data-tab="broker">Token Broker</button>
               <button type="button" class="side-tab" data-tab="canary">GhostTool Canary</button>
               <button type="button" class="side-tab" data-tab="compliance">OWASP &amp; DPDP</button>
@@ -305,9 +245,9 @@
                   <div class="graph-card">
                     <div class="card-head">
                       <span>How Airlock Adjudicates Every Agent Action</span>
-                      <span class="mono-badge" id="overview-agent-state">STATE: CLEAN</span>
+                      <span class="mono-badge" id="overview-agent-state">STATE: HIGH_RISK</span>
                     </div>
-                    <svg class="attack-graph-svg" viewBox="0 0 460 212" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg class="attack-graph-svg" viewBox="0 0 460 205" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <defs>
                         <marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
                           <path d="M0,0 L6,3 L0,6 Z" fill="#64b1ff"/>
@@ -315,58 +255,48 @@
                         <marker id="arrowLime" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
                           <path d="M0,0 L6,3 L0,6 Z" fill="#847de0"/>
                         </marker>
-                        <marker id="arrowWarn" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                          <path d="M0,0 L6,3 L0,6 Z" fill="#ffb454"/>
-                        </marker>
                       </defs>
-                      <path id="dag-edge-in-1" d="M84 106 L138 56" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-in-2" d="M84 106 L138 156" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-mid-1" d="M234 56 L278 106" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-mid-2" d="M234 156 L278 106" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-allow" d="M354 90 L382 38" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-approval" d="M354 106 L382 106" stroke="rgba(255, 180, 84, 0.35)" stroke-width="1.4" marker-end="url(#arrowWarn)"/>
-                      <path id="dag-edge-ghost" d="M354 122 L382 174" stroke="rgba(132, 125, 224, 0.55)" stroke-width="1.5" marker-end="url(#arrowLime)"/>
+                      <path d="M88 102 L150 56" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
+                      <path d="M88 102 L150 148" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
+                      <path d="M236 56 L292 102" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
+                      <path d="M236 148 L292 102" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
+                      <path d="M366 88 L404 46" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.3" marker-end="url(#arrowBlue)"/>
+                      <path d="M366 114 L404 156" stroke="rgba(132, 125, 224, 0.72)" stroke-width="1.5" marker-end="url(#arrowLime)"/>
 
                       <g>
-                        <rect id="dag-node-agent" x="10" y="84" width="74" height="44" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
-                        <text x="47" y="103" text-anchor="middle" fill="#e8eeff" font-size="10" font-weight="600">AI Agent</text>
-                        <text x="47" y="117" text-anchor="middle" fill="#7c95b8" font-size="8" id="dag-agent-sub">Requests Tool</text>
+                        <rect x="14" y="80" width="74" height="44" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.3)"/>
+                        <text x="51" y="99" text-anchor="middle" fill="#e8eeff" font-size="10" font-weight="600">AI Agent</text>
+                        <text x="51" y="113" text-anchor="middle" fill="#7c95b8" font-size="8.5">Requests Tool</text>
                       </g>
 
                       <g>
-                        <rect id="dag-node-proxy" x="138" y="33" width="96" height="46" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
-                        <text x="186" y="53" text-anchor="middle" fill="#e8eeff" font-size="9.5" font-weight="600">MCP Proxy</text>
-                        <text x="186" y="67" text-anchor="middle" fill="#64b1ff" font-size="8">Token &amp; Schema</text>
+                        <rect x="150" y="32" width="86" height="46" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
+                        <text x="193" y="52" text-anchor="middle" fill="#e8eeff" font-size="9.5" font-weight="600">Token Broker</text>
+                        <text x="193" y="66" text-anchor="middle" fill="#64b1ff" font-size="8.5">RFC 9068/8693</text>
                       </g>
 
                       <g>
-                        <rect id="dag-node-policy" x="138" y="133" width="96" height="46" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
-                        <text x="186" y="153" text-anchor="middle" fill="#e8eeff" font-size="9.5" font-weight="600">Normalizer / Taint</text>
-                        <text x="186" y="167" text-anchor="middle" fill="#64b1ff" font-size="8" id="dag-policy-sub">Tier 2 + Rego</text>
+                        <rect x="150" y="126" width="86" height="46" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
+                        <text x="193" y="146" text-anchor="middle" fill="#e8eeff" font-size="9.5" font-weight="600">OPA / Rego</text>
+                        <text x="193" y="160" text-anchor="middle" fill="#64b1ff" font-size="8.5">Taint &amp; Schema</text>
                       </g>
 
                       <g>
-                        <rect id="dag-node-decision" x="278" y="84" width="76" height="44" rx="8" fill="#101c2e" stroke="#64b1ff"/>
-                        <text x="316" y="103" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="600">Decision</text>
-                        <text x="316" y="117" text-anchor="middle" fill="#847de0" font-size="8.5" id="graph-decision-label">ALLOW</text>
+                        <rect x="292" y="80" width="74" height="44" rx="8" fill="#101c2e" stroke="#64b1ff"/>
+                        <text x="329" y="99" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="600">Decision</text>
+                        <text x="329" y="113" text-anchor="middle" fill="#847de0" font-size="8.5" id="graph-decision-label">GHOST_ROUTE</text>
                       </g>
 
                       <g>
-                        <rect id="dag-node-real" x="382" y="16" width="70" height="42" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.28)"/>
-                        <text x="417" y="34" text-anchor="middle" fill="#dce9fa" font-size="9" font-weight="600">Real Tool</text>
-                        <text x="417" y="47" text-anchor="middle" fill="#7c95b8" font-size="8">If Safe</text>
+                        <rect x="382" y="18" width="70" height="42" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.28)"/>
+                        <text x="417" y="36" text-anchor="middle" fill="#dce9fa" font-size="9" font-weight="600">Real Tool</text>
+                        <text x="417" y="49" text-anchor="middle" fill="#7c95b8" font-size="8">If Safe</text>
                       </g>
 
                       <g>
-                        <rect id="dag-node-approval" x="382" y="84" width="70" height="44" rx="8" fill="#0b1724" stroke="rgba(255, 180, 84, 0.28)"/>
-                        <text x="417" y="103" text-anchor="middle" fill="#ffb454" font-size="9" font-weight="600">Step-Up</text>
-                        <text x="417" y="116" text-anchor="middle" fill="#7c95b8" font-size="8" id="dag-approval-sub">HITL Gate</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-ghost" x="382" y="152" width="70" height="44" rx="8" fill="rgba(132, 125, 224, 0.08)" stroke="#847de0"/>
-                        <text x="417" y="171" text-anchor="middle" fill="#847de0" font-size="9" font-weight="600">GhostTool</text>
-                        <text x="417" y="184" text-anchor="middle" fill="#d4e89b" font-size="8">Canary Decoy</text>
+                        <rect x="382" y="140" width="70" height="44" rx="8" fill="rgba(132, 125, 224, 0.08)" stroke="#847de0"/>
+                        <text x="417" y="159" text-anchor="middle" fill="#847de0" font-size="9" font-weight="600">GhostTool</text>
+                        <text x="417" y="172" text-anchor="middle" fill="#d4e89b" font-size="8">Canary Decoy</text>
                       </g>
                     </svg>
                   </div>
@@ -384,7 +314,7 @@
                     </div>
                     <div class="kpi-card kpi-lime">
                       <div class="kpi-label">Policy Check Speed</div>
-                      <div class="kpi-value"><span id="kpi-latency-num">0.00</span><span class="unit">ms</span></div>
+                      <div class="kpi-value" id="kpi-latency">0.00<span class="unit">ms</span></div>
                       <div class="kpi-meta">Sub-millisecond gate</div>
                     </div>
                   </div>
@@ -487,146 +417,7 @@
                 </div>
               </div>
 
-              <!-- TAB: TIER 2 DE-OBFUSCATION INSPECTOR -->
-              <div class="tab-panel" id="tab-inspector">
-                <div class="panel-grid-2">
-                  <div class="subcard">
-                    <div class="card-head">
-                      <span>Tier 2 De-Obfuscation &amp; Semantic Scorer</span>
-                      <span class="mono-badge" id="inspect-model-badge">CPU &lt; 10ms</span>
-                    </div>
-                    <p class="panel-explain">
-                      Strips zero-width characters, folds Unicode homoglyphs, and recursively decodes
-                      Base64, Hex, and URL encodings before scoring intent with zero false positives on normal dev ops.
-                    </p>
-                    <form id="inspect-form" class="compact-form">
-                      <label>
-                        <span>Payload / Argument Text to Inspect</span>
-                        <textarea id="inspect-payload" rows="4" placeholder="Paste obfuscated prompt injection, Base64/Hex/URL payload, or normal dev command..."></textarea>
-                      </label>
-                      <div class="panel-grid-2">
-                        <label>
-                          <span>Target Tool (optional)</span>
-                          <input type="text" id="inspect-tool" value="read_email" />
-                        </label>
-                        <label>
-                          <span>Session Taint State</span>
-                          <select id="inspect-taint">
-                            <option value="CLEAN">CLEAN</option>
-                            <option value="TAINTED_INPUT">TAINTED_INPUT</option>
-                            <option value="SENSITIVE_READ">SENSITIVE_READ</option>
-                            <option value="HIGH_RISK">HIGH_RISK</option>
-                          </select>
-                        </label>
-                      </div>
-                      <div class="form-actions">
-                        <button type="submit" class="btn-lime btn-sm">Inspect &amp; Score</button>
-                        <button type="button" class="btn-ghost-sm" id="btn-inspect-obf">Load Obfuscated Attack</button>
-                        <button type="button" class="btn-ghost-sm" id="btn-inspect-clean">Load Clean Dev Op</button>
-                      </div>
-                    </form>
-                  </div>
-
-                  <div class="subcard">
-                    <div class="card-head">
-                      <span>Decoded Payload &amp; Token-Span Attribution</span>
-                      <div class="view-toggle">
-                        <button type="button" class="vt-btn active" data-view-target="inspector" data-view="human">Summary</button>
-                        <button type="button" class="vt-btn" data-view-target="inspector" data-view="raw">Raw JSON</button>
-                      </div>
-                    </div>
-                    <div id="inspector-human-view" class="human-card"></div>
-                    <pre class="code-box hidden" id="inspector-output"></pre>
-                  </div>
-                </div>
-              </div>
-
-              <!-- TAB: 60-SECOND REPO RISK SCANNER -->
-              <div class="tab-panel" id="tab-scanner">
-                <div class="panel-grid-2">
-                  <div class="subcard">
-                    <div class="card-head">
-                      <span>60-Second Repo &amp; MCP Config Risk Scanner</span>
-                      <span class="mono-badge" id="scan-score-badge">SCORE: —</span>
-                    </div>
-                    <p class="panel-explain">
-                      Audits the workspace or a pasted <code>.mcp.json</code> for plaintext secrets,
-                      unpinned <code>npx -y</code>/<code>uvx</code> runners, missing SHA-256 pins, and poisoned tool descriptions.
-                    </p>
-                    <div class="compact-form">
-                      <div class="form-actions">
-                        <button type="button" class="btn-lime btn-sm" id="btn-scan-workspace">Scan Current Workspace</button>
-                        <button type="button" class="btn-ghost-sm" id="btn-scan-config">Scan Pasted .mcp.json</button>
-                      </div>
-                      <label>
-                        <span>MCP Config JSON (<code>.mcp.json</code>)</span>
-                        <textarea id="scan-config-json" rows="7" placeholder='{"mcpServers":{"demo":{"command":"npx","args":["-y","@example/mcp"]}}}'></textarea>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div class="subcard">
-                    <div class="card-head">
-                      <span>Risk Assessment &amp; Findings</span>
-                      <div class="view-toggle">
-                        <button type="button" class="vt-btn active" data-view-target="scanner" data-view="human">Findings</button>
-                        <button type="button" class="vt-btn" data-view-target="scanner" data-view="raw">Raw JSON</button>
-                      </div>
-                    </div>
-                    <div id="scanner-human-view" class="human-card"></div>
-                    <pre class="code-box hidden" id="scanner-output"></pre>
-                  </div>
-                </div>
-              </div>
-
-              <!-- TAB: STEP-UP HITL APPROVALS -->
-              <div class="tab-panel" id="tab-approvals">
-                <div class="panel-grid-2">
-                  <div class="subcard">
-                    <div class="card-head">
-                      <span>Pending Step-Up Approval Queue</span>
-                      <button type="button" class="text-btn" id="btn-refresh-approvals">Refresh</button>
-                    </div>
-                    <p class="panel-explain">
-                      High-blast-radius tool calls paused for human-in-the-loop (HITL) authorization.
-                      Approvals bind strictly to the agent, tool, and argument intent digest.
-                    </p>
-                    <div class="compact-form">
-                      <label>
-                        <span>Operator Token (only needed if AIRLOCK_ADMIN_TOKEN is set)</span>
-                        <input type="password" id="approval-admin-token" autocomplete="off" placeholder="Optional bearer / admin token" />
-                      </label>
-                      <div class="form-actions">
-                        <button type="button" class="btn-lime btn-sm" id="btn-request-sample-approval">Request Step-Up Approval</button>
-                      </div>
-                    </div>
-                    <div class="approval-list" id="approvals-pending-list"></div>
-                    <div id="approvals-status-box" class="verify-status">Loading approval queue...</div>
-                  </div>
-
-                  <div class="subcard">
-                    <div class="card-head">
-                      <span>Approval Decision Ledger</span>
-                      <span class="mono-badge" id="approvals-history-count">0 TOTAL</span>
-                    </div>
-                    <div class="table-wrap matrix-wrap">
-                      <table class="data-table">
-                        <thead>
-                          <tr>
-                            <th>ID / Agent</th>
-                            <th>Tool &amp; Risk</th>
-                            <th>Status</th>
-                            <th>Decided By</th>
-                          </tr>
-                        </thead>
-                        <tbody id="approvals-history-body"></tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- TAB: RFC 9068 / 8693 EPHEMERAL CREDENTIAL BROKER -->
+              <!-- TAB 3: RFC 9068 / 8693 EPHEMERAL CREDENTIAL BROKER -->
               <div class="tab-panel" id="tab-broker">
                 <div class="panel-grid-2">
                   <div class="subcard">
@@ -717,7 +508,7 @@
                       </label>
                       <label>
                         <span>Outbound Payload to Scan</span>
-                        <input type="text" id="canary-scan-input" placeholder="Paste payload or click Simulate Exfiltration Leak" />
+                        <input type="text" id="canary-scan-input" placeholder="Paste payload or click Simulate Exfiltration" />
                       </label>
                       <div class="form-actions">
                         <button type="button" class="btn-lime btn-sm" id="btn-mint-canary">
@@ -752,12 +543,12 @@
               <div class="tab-panel" id="tab-compliance">
                 <div class="subcard">
                   <div class="card-head">
-                    <span>Master OWASP ASI01&ndash;10, SOC 2, ISO 27001 &amp; India DPDP 2025 Matrix</span>
+                    <span>Master OWASP ASI01&ndash;10, SOC 2, ISO 27001 &amp; India DPDP 2025 Matrix (Handoff to Hasim &amp; Arnab)</span>
                     <input type="search" id="compliance-search" class="inline-search" placeholder="Search ASI01, DPDP, SOC 2..." />
                   </div>
                   <p class="panel-explain">
                     This master JSON contract automatically maps every blocked or trapped agent event from
-                    the Tier 1 Proxy and ONNX Engine to legal &amp; audit frameworks.
+                    Hasim's Tier 1 Proxy and Arnab's ONNX Engine to legal &amp; audit frameworks.
                   </p>
                   <div class="table-wrap matrix-wrap">
                     <table class="data-table">
@@ -798,7 +589,7 @@
                     </div>
                     <label class="compact-label">
                       <span>Reporting Organization</span>
-                      <input type="text" id="export-entity" value="Inceptrix Enterprise AI Operations" />
+                      <input type="text" id="export-entity" value="Inceptrix Enterprise AI Operations (Bengaluru)" />
                     </label>
                     <div class="form-actions">
                       <button type="button" class="btn-lime btn-sm" id="btn-generate-export">
@@ -837,17 +628,15 @@
         </div>
       </div>
     </section>
+
+    
   </main>
 
-  <section class="cta-band">
-    <h2>Give agents room to work. <em>Keep control</em> of the boundary.</h2>
-    <a href="#console" class="btn-lime" data-jump-tab="overview">Open Workbench <span aria-hidden="true">&rarr;</span></a>
-  </section>
-
+  <section class="cta-band"><h2>Give agents room to work. <em>Keep control</em> of the boundary.</h2><a href="#console" class="btn-lime" data-jump-tab="overview">Request a Technical Walkthrough <span aria-hidden="true">&rarr;</span></a></section>
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-left">
-        <span class="brand-wordmark-sm">INCEPTRIX 3.0 &mdash; AIRLOCK</span>
+        <span class="brand-wordmark-sm">INCEPTRIX 3.0 &mdash; AIRLOCK &middot; BUILD v7</span>
         <span class="footer-muted">Security Policy, Identity &amp; Compliance Engineering Plane</span>
       </div>
       <div class="footer-links">
@@ -862,12 +651,12 @@
 
   <dialog id="schema-modal" class="spec-modal">
     <div class="modal-head">
-      <span id="modal-title">Compliance Contract &amp; Schema Specification</span>
+      <span id="modal-title">Handoff Schema &amp; Compliance Specification</span>
       <button type="button" class="btn-ghost-sm" id="btn-close-modal">Close</button>
     </div>
     <pre class="code-box modal-code" id="modal-schema-content"></pre>
   </dialog>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=7"></script>
 </body>
 </html>
