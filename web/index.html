@@ -31,14 +31,12 @@
         </span>
       </a>
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a href="#control-plane" class="nav-link">Product</a>
-        <a href="#how-airlock" class="nav-link">Platform</a>
-        <a href="#console" class="nav-link" data-jump-tab="rego">Security</a>
-        <a href="#console" class="nav-link" data-jump-tab="compliance">Compliance</a>
-        <a href="#console" class="nav-link" data-jump-tab="exporter">Evidence</a>
+        <a href="#control-plane" class="nav-link">What It Does</a>
+        <a href="#how-airlock" class="nav-link">How It Works</a>
+        <a href="#console" class="nav-link" data-jump-tab="overview">Live Console</a>
       </nav>
       <div class="topbar-actions">
-        <button type="button" class="btn-ghost" id="btn-verify-schema">Compliance Schema</button>
+        <button type="button" class="btn-outline-pill btn-demo-nav" id="btn-open-demo-nav"><span class="play-ring" aria-hidden="true">&#9654;</span>Demo</button>
         <a href="#console" class="btn-lime btn-sm" data-jump-tab="overview">Open Console <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
@@ -48,29 +46,26 @@
     <section class="hero">
       <div class="hero-inner">
         <div class="hero-copy">
-          <p class="hero-eyebrow"><span class="eb-dot"></span>ZERO TRUST CONTROL PLANE FOR AI AGENTS</p>
-          <h1 class="hero-title">Keep autonomous agents inside <span class="text-ice">safe boundaries.</span></h1>
-          <p class="hero-subtitle">Inspect every tool call. Enforce intent-bound access. Detect adversarial payloads. Keep autonomous workflows observable and controlled.</p>
+          <p class="hero-eyebrow"><span class="eb-dot"></span>AI AGENT SECURITY GUARDRAIL</p>
+          <h1 class="hero-title">Keep AI assistants inside <span class="text-ice">safe boundaries.</span></h1>
+          <p class="hero-subtitle">Airlock sits between an AI assistant and its tools — checking every request, catching hidden traps, and stopping secret leaks before they happen.</p>
           <div class="hero-cta-row">
-            <a href="#console" class="btn-lime btn-lg" data-jump-tab="overview">Explore the Platform <span aria-hidden="true">&rarr;</span></a>
-            <button type="button" class="btn-outline-pill" id="btn-run-trifecta-hero"><span class="play-ring" aria-hidden="true">&#9654;</span>Run Lethal Trifecta Trace</button>
+            <button type="button" class="btn-lime btn-lg" id="btn-open-demo-hero"><span aria-hidden="true">&#9654;</span> Demo</button>
+            <a href="#console" class="btn-outline-pill" data-jump-tab="overview">Open Live Console <span aria-hidden="true">&rarr;</span></a>
           </div>
-          <div class="hero-micro-tags"><span class="micro-rule"></span><span>MCP-NATIVE</span><span class="sep">/</span><span>LOCAL INFERENCE</span><span class="sep">/</span><span>POLICY-DRIVEN</span></div>
         </div>
-        <div class="hero-visual" aria-label="Airlock Policy and Identity Architecture">
+        <div class="hero-visual" aria-label="Airlock Security Checkpoint Overview">
           <div class="cube-stage">
             <svg class="circuit-lines" viewBox="0 0 560 440" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M128 70 L234 146" stroke="rgba(116, 180, 255, 0.34)" stroke-width="1"/>
               <path d="M442 78 L336 150" stroke="rgba(116, 180, 255, 0.34)" stroke-width="1"/>
-              <path d="M98 205 L210 212" stroke="rgba(116, 180, 255, 0.34)" stroke-width="1"/>
-              <path d="M468 205 L350 212" stroke="rgba(116, 180, 255, 0.34)" stroke-width="1"/>
               <path d="M138 352 L245 278" stroke="rgba(132, 125, 224, 0.52)" stroke-width="1.2"/>
               <path d="M435 352 L330 278" stroke="rgba(116, 180, 255, 0.34)" stroke-width="1"/>
               <circle r="2.6" fill="#78baff">
                 <animateMotion dur="3.4s" repeatCount="indefinite" path="M128 70 L234 146" />
               </circle>
               <circle r="2.6" fill="#78baff">
-                <animateMotion dur="4.1s" repeatCount="indefinite" path="M98 205 L210 212" />
+                <animateMotion dur="4.1s" repeatCount="indefinite" path="M442 78 L336 150" />
               </circle>
               <circle r="3" fill="#847de0">
                 <animateMotion dur="2.9s" repeatCount="indefinite" path="M245 278 L138 352" />
@@ -88,39 +83,29 @@
               </div>
             </div>
 
-            <button type="button" class="arch-node node-tl" data-jump-tab="rego" data-hint="Tracks whether an agent touched untrusted data or secrets before calling external tools">
+            <button type="button" class="arch-node node-tl" data-jump-tab="rego" data-hint="Checks every tool request and blocks tampered tools before they run">
               <span class="node-icon">&#9672;</span>
-              <span>OPA Taint<br/>Engine</span>
+              <span>Request<br/>Check</span>
             </button>
 
-            <button type="button" class="arch-node node-tr" data-jump-tab="rego" data-hint="Blocks tampered MCP tool definitions using SHA-256 schema fingerprints">
+            <button type="button" class="arch-node node-tr" data-jump-tab="inspector" data-hint="Decodes invisible or scrambled instructions hidden inside messages">
               <span class="node-icon">&#9635;</span>
-              <span>Policy<br/>Enforcement</span>
+              <span>Hidden-Trap<br/>Scanner</span>
             </button>
 
-            <button type="button" class="arch-node node-ml" data-jump-tab="broker" data-hint="Replaces long-lived API keys with 60-second single-use RFC 9068/8693 tokens">
-              <span class="node-icon">&#9673;</span>
-              <span>RFC 9068/8693<br/>Broker</span>
-            </button>
-
-            <button type="button" class="arch-node node-mr" data-jump-tab="broker" data-hint="Locks each token to one exact tool and parameter set so stolen tokens fail">
-              <span class="node-icon">&#9638;</span>
-              <span>Intent-Bound<br/>Tokens</span>
-            </button>
-
-            <button type="button" class="arch-node node-bl node-lime" data-jump-tab="canary" data-hint="Feeds fake watermarked credentials to rogue agents and sounds an alarm if leaked">
+            <button type="button" class="arch-node node-bl node-lime" data-jump-tab="canary" data-hint="Hands attackers fake watermarked data so zero real secrets ever leave">
               <span class="node-icon">&#9670;</span>
-              <span>GhostTool<br/>Canaries</span>
+              <span>Fake Decoy<br/>Trap</span>
             </button>
 
-            <button type="button" class="arch-node node-br" data-jump-tab="exporter" data-hint="Exports tamper-proof Ed25519 signed OWASP, SOC 2, DPDP &amp; CERT-In 6h packets">
+            <button type="button" class="arch-node node-br" data-jump-tab="exporter" data-hint="Creates a tamper-proof signed receipt for every blocked or allowed action">
               <span class="node-icon">&#9776;</span>
-              <span>Signed Audit<br/>Exporter</span>
+              <span>Signed Audit<br/>Receipt</span>
             </button>
 
             <div class="node-readout" id="hero-node-readout">
               <span class="dot-lime"></span>
-              <span>Hover any node to see what it protects &middot; Click to open live tool</span>
+              <span>Hover any shield layer to see what it stops &middot; Click to inspect live</span>
             </div>
           </div>
         </div>
@@ -128,97 +113,22 @@
     </section>
 
     <section class="control-plane" id="control-plane">
-      <h2 class="section-title">One control plane.<br/><em>Multiple enforcement layers.</em></h2>
-      <div class="cp-grid">
-        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7z"/></svg></span><strong>Runtime<br/>Interception</strong><span>Intercept MCP tool calls in real time.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg></span><strong>Schema<br/>Integrity</strong><span>Pin and verify tool schemas.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="inspector"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><strong>Semantic<br/>Inspection</strong><span>De-obfuscate and score payloads.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><strong>Stateful<br/>Policy Engine</strong><span>Enforce rules with OPA/Rego.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="canary"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-3 14-3 16 0v3c0 3-3 5-5 5h-1l-2-2-2 2H9c-2 0-5-2-5-5z"/></svg></span><strong>Active<br/>Deception</strong><span>Deploy canary tools.</span></button>
-        <button type="button" class="cp-item" data-jump-tab="exporter"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 13h6M10 17h6"/></svg></span><strong>Compliance<br/>Evidence</strong><span>Generate audit-ready reports.</span></button>
+      <h2 class="section-title">What Airlock does.<br/><em>Three simple layers.</em></h2>
+      <div class="cp-grid cp-grid-3">
+        <button type="button" class="cp-item" data-jump-tab="rego"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7z"/></svg></span><strong>Checks Every<br/>Request</strong><span>Verifies tool integrity and remembers if the AI touched untrusted data or secrets.</span></button>
+        <button type="button" class="cp-item" data-jump-tab="inspector"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><strong>Stops Hidden<br/>Traps</strong><span>Catches invisible prompt injections and routes dangerous leaks to fake decoys.</span></button>
+        <button type="button" class="cp-item" data-jump-tab="exporter"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 13h6M10 17h6"/></svg></span><strong>Proves What<br/>Happened</strong><span>Records every decision in a tamper-proof, cryptographically signed audit trail.</span></button>
       </div>
     </section>
 
     <section class="how-airlock" id="how-airlock">
       <div class="how-steps">
-        <h2 class="section-title sm">How AIRLOCK<br/>Works</h2>
-        <div class="step"><span class="step-n">01</span><div><b>Intercept</b><span>MCP tool call</span></div></div><span class="step-arrow">&rarr;</span>
-        <div class="step"><span class="step-n">02</span><div><b>Inspect</b><span>payload and schema</span></div></div><span class="step-arrow">&rarr;</span>
-        <div class="step"><span class="step-n">03</span><div><b>Evaluate</b><span>policy and enforce decision</span></div></div><span class="step-arrow">&rarr;</span>
-        <div class="step"><span class="step-n">04</span><div><b>Record</b><span>telemetry and compliance evidence</span></div></div>
-      </div>
-      <div class="ops-wrap">
-        <div class="ops-mock">
-          <aside class="ops-side" aria-label="Operations Views">
-            <div class="ops-brand">
-              <svg class="brand-mark" viewBox="0 0 36 32" fill="none">
-                <path d="M18 2L33 29H23.5L18 18.8L12.5 29H3L18 2Z" fill="#847de0"/>
-                <path d="M18 12.5L22 20H14L18 12.5Z" fill="#060c0f"/>
-              </svg>
-              AIRLOCK
-            </div>
-            <button type="button" class="ops-side-btn on" data-jump-tab="overview">Dashboard</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="overview">Attack Graph</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="rego">Policies</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="compliance">Compliance</button>
-            <button type="button" class="ops-side-btn" data-jump-tab="broker">Credentials</button>
-          </aside>
-          <div class="ops-main">
-            <div class="ops-head"><b>Security Operations</b><span class="live">&#9679; Live</span></div>
-            <p class="ops-sub">Causal chain for the most recent flagged or inspected tool call</p>
-            <svg viewBox="0 0 640 230" class="ops-graph" fill="none" font-family="Inter,sans-serif">
-              <defs>
-                <marker id="av" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#847de0"/></marker>
-                <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ff6b7a"/></marker>
-              </defs>
-              <path id="ops-edge-call" d="M112 56H176" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
-              <path id="ops-edge-allow" d="M288 56H352" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
-              <path id="ops-edge-token" d="M464 56H528" stroke="#847de0" stroke-width="1.5" marker-end="url(#av)"/>
-              <path id="ops-edge-taint" d="M232 82V152" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
-              <path id="ops-edge-decoy" d="M288 178H352" stroke="#ff6b7a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
-              <g font-size="9.5" fill="#6f81a3" text-anchor="middle" letter-spacing=".06em">
-                <text x="144" y="46">CALL</text><text x="320" y="46">ALLOW</text><text x="496" y="46">TOKEN</text>
-                <text x="258" y="122" text-anchor="start" fill="#ff6b7a">TAINT</text><text x="320" y="168" fill="#ff6b7a">DECOY</text>
-              </g>
-              <rect id="ops-node-agent" x="0" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#8fb0e0" stroke-width="1.2"/><text x="56" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Agent</text><text x="56" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Requests tool</text>
-              <rect id="ops-node-proxy" x="176" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#847de0" stroke-width="1.2"/><text x="232" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">MCP Proxy</text><text x="232" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Intercepts call</text>
-              <rect id="ops-node-tool" x="352" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#8fb0e0" stroke-width="1.2"/><text x="408" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Tool</text><text x="408" y="70" text-anchor="middle" font-size="10" fill="#8294b5">Real execution</text>
-              <rect id="ops-node-broker" x="528" y="30" width="112" height="52" rx="9" fill="#0d1426" stroke="#847de0" stroke-width="1.2"/><text x="584" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Token Broker</text><text x="584" y="70" text-anchor="middle" font-size="10" fill="#8294b5">60s scoped token</text>
-              <rect id="ops-node-taint" x="176" y="152" width="112" height="52" rx="9" fill="#1d1020" stroke="#ff6b7a" stroke-width="1.2"/><text x="232" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">Tainted Payload</text><text x="232" y="192" text-anchor="middle" font-size="10" fill="#8294b5">Untrusted input</text>
-              <rect id="ops-node-ghost" x="352" y="152" width="112" height="52" rx="9" fill="#1d1020" stroke="#ff6b7a" stroke-width="1.2"/><text x="408" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#e8eefb">GhostTool</text><text x="408" y="192" text-anchor="middle" font-size="10" fill="#8294b5">Canary decoy</text>
-            </svg>
-          </div>
-          <aside class="ops-detail">
-            <b>Event Details</b><span class="flag" id="ops-flag">Waiting</span>
-            <dl>
-              <dt>Tool</dt><dd id="ops-tool">&mdash;</dd>
-              <dt>Schema</dt><dd id="ops-schema">&mdash;</dd>
-              <dt>Taint State</dt><dd id="ops-taint">&mdash;</dd>
-              <dt>Decision</dt><dd id="ops-decision">&mdash;</dd>
-              <dt>Latency</dt><dd id="ops-latency">&mdash;</dd>
-              <dt>Agent</dt><dd id="ops-agent">&mdash;</dd>
-              <dt>Control</dt><dd id="ops-control">&mdash;</dd>
-              <dt>Risk Score</dt><dd id="ops-risk-score">&mdash;</dd>
-              <dt>Inference</dt><dd id="ops-inference-ms">&mdash;</dd>
-              <dt>Obfuscation</dt><dd id="ops-obf-flags">&mdash;</dd>
-              <dt>Flagged Spans</dt><dd id="ops-flagged-spans">&mdash;</dd>
-            </dl>
-          </aside>
-        </div>
-        <div class="ops-copy">
-          <h3>Gain complete visibility into agent activity.</h3>
-          <p>Visualize causal chains, track policy decisions, and explore real-time telemetry.</p>
-          <a href="#console" class="btn-outline-pill" data-jump-tab="overview">Open Workspace <span aria-hidden="true">&rarr;</span></a>
-        </div>
-      </div>
-    </section>
-
-    <section class="ced">
-      <h2 class="section-title sm">Control, Deception<br/>&amp; Evidence.</h2>
-      <div class="ced-grid">
-        <button type="button" class="ced-card" data-jump-tab="broker"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg></span><div><b>Intent-bound Credentials</b><span>Short-lived, single-purpose tokens locked to one exact tool and parameter set.</span></div></button>
-        <button type="button" class="ced-card" data-jump-tab="canary"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-3 14-3 16 0v3c0 3-3 5-5 5h-1l-2-2-2 2H9c-2 0-5-2-5-5z"/></svg></span><div><b>GhostTool Deception</b><span>Detect and attribute adversarial behavior with watermarked decoys.</span></div></button>
-        <button type="button" class="ced-card" data-jump-tab="exporter"><span class="cp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M10 13h6M10 17h6"/></svg></span><div><b>Signed Compliance Export</b><span>Map to OWASP, SOC 2, DPDP and CERT-In with Ed25519 signed evidence.</span></div></button>
+        <h2 class="section-title sm">How Airlock<br/>Works</h2>
+        <div class="step"><span class="step-n">01</span><div><b>Intercept</b><span>catches every AI tool request</span></div></div><span class="step-arrow">&rarr;</span>
+        <div class="step"><span class="step-n">02</span><div><b>Scan</b><span>checks for hidden traps &amp; tampering</span></div></div><span class="step-arrow">&rarr;</span>
+        <div class="step"><span class="step-n">03</span><div><b>Decide</b><span>allow safely, pause, or send decoy</span></div></div><span class="step-arrow">&rarr;</span>
+        <div class="step"><span class="step-n">04</span><div><b>Record</b><span>saves signed proof of the decision</span></div></div>
+        <button type="button" class="btn-outline-pill btn-how-demo" id="btn-open-demo-how"><span class="play-ring" aria-hidden="true">&#9654;</span>Demo</button>
       </div>
     </section>
 
@@ -227,46 +137,35 @@
       <div class="platform-grid">
         <aside class="platform-intro">
           <h2 class="platform-title">
-            One platform.<br />
-            <span class="serif-italic text-ice">Complete control.</span>
+            Live Security<br />
+            <span class="serif-italic text-ice">Workbench.</span>
           </h2>
           <p class="platform-desc">
-            Inspect every security safeguard in plain English or switch any panel to raw cryptographic
-            proof and JSON telemetry. Every request executes live against the Airlock Python FastAPI backend.
+            Try real attacks against the running Airlock engine. Every click runs live against the
+            backend and explains what happened in plain English.
           </p>
           <div class="lime-divider"></div>
 
           <div class="quick-scenarios">
-            <div class="qs-label">Live Attack Scenarios</div>
+            <div class="qs-label">One-Click Live Scenarios</div>
             <button type="button" class="qs-btn" id="btn-scenario-trifecta">
-              <span>01</span> Block Secret Leak (Lethal Trifecta)
+              <span>01</span> Stop a Secret Leak
             </button>
             <button type="button" class="qs-btn" id="btn-scenario-rugpull">
-              <span>02</span> Catch Tool Tampering (Rug-Pull)
+              <span>02</span> Catch a Tampered Tool
             </button>
             <button type="button" class="qs-btn" id="btn-scenario-canary">
-              <span>03</span> Trigger Canary Honey-Token Trap
+              <span>03</span> Spring the Fake-Secret Trap
             </button>
             <button type="button" class="qs-btn" id="btn-scenario-certin">
-              <span>04</span> Generate 6h CERT-In Report
+              <span>04</span> Generate Signed Audit Report
             </button>
           </div>
 
-          <div class="rail-card-compact">
-            <div class="rail-badge">
-              <span class="dot-lime"></span>
-              <span>6-Hour CERT-In SLA</span>
-            </div>
-            <div class="rail-m-row">
-              <span>Triggered Controls</span>
-              <strong id="rail-controls">None (Baseline)</strong>
-            </div>
-            <div class="rail-m-row">
-              <span>Statutory Status</span>
-              <strong class="text-lime" id="rail-sla">NO INCIDENTS</strong>
-            </div>
-            <button type="button" class="rail-link" data-jump-tab="exporter">
-              Open Signed Exporter &rarr;
+          <div class="demo-rail-callout">
+            <p class="demo-rail-text">New to Airlock? See the full attack-and-defense story step by step.</p>
+            <button type="button" class="btn-outline-pill btn-sm-full" id="btn-open-demo-rail">
+              <span class="play-ring" aria-hidden="true">&#9654;</span>Launch Visual Demo
             </button>
           </div>
         </aside>
@@ -281,11 +180,11 @@
               </svg>
               <span>INCEPTRIX</span>
               <span class="console-divider">/</span>
-              <span class="console-sub">SECURITY POLICY, IDENTITY &amp; COMPLIANCE WORKBENCH</span>
+              <span class="console-sub">AIRLOCK LIVE CONSOLE</span>
             </div>
             <div class="console-status">
               <div class="victim-toggle-wrap" title="Scoped strictly to the local Victim Stack demo harness">
-                <span class="victim-scope-tag">Victim Stack</span>
+                <span class="victim-scope-tag">Test Target</span>
                 <button
                   type="button"
                   class="protection-toggle is-on"
@@ -297,7 +196,7 @@
                   <span id="victim-protection-label">Protection: ON</span>
                 </button>
                 <button type="button" class="btn-ghost-sm" id="btn-run-victim-stack">
-                  Run 3-Vector Demo
+                  Run 3-Vector Test
                 </button>
               </div>
               <span class="dot-lime"></span>
@@ -308,21 +207,33 @@
           <div class="victim-banner is-on" id="victim-status-banner">
             <span class="victim-banner-state" id="victim-banner-state">PROTECTED (AIRLOCK ON)</span>
             <span class="victim-banner-detail" id="victim-banner-detail">
-              Scope: Local Victim Stack only. Toggle OFF to compare against the unguarded stack.
+              Toggle OFF to compare what happens when the local test target has no Airlock shield.
             </span>
           </div>
 
           <div class="console-body">
             <nav class="console-sidebar" aria-label="Console Views">
               <button type="button" class="side-tab active" data-tab="overview">Overview</button>
-              <button type="button" class="side-tab" data-tab="rego">Taint &amp; Rego</button>
-              <button type="button" class="side-tab" data-tab="inspector">Tier 2 Inspector</button>
-              <button type="button" class="side-tab" data-tab="scanner">Repo Risk Scan</button>
-              <button type="button" class="side-tab" data-tab="approvals">Step-Up HITL <span class="tab-count hidden" id="approvals-badge">0</span></button>
-              <button type="button" class="side-tab" data-tab="broker">Token Broker</button>
-              <button type="button" class="side-tab" data-tab="canary">GhostTool Canary</button>
-              <button type="button" class="side-tab" data-tab="compliance">OWASP &amp; DPDP</button>
-              <button type="button" class="side-tab" data-tab="exporter">Signed Exporter</button>
+              <button
+                type="button"
+                class="sidebar-group-toggle"
+                id="btn-toggle-advanced-tabs"
+                aria-expanded="false"
+                aria-controls="advanced-tabs-group"
+              >
+                <span>Advanced Tools (8)</span>
+                <span class="chev" aria-hidden="true">&#9662;</span>
+              </button>
+              <div class="sidebar-group-items hidden" id="advanced-tabs-group">
+                <button type="button" class="side-tab" data-tab="rego">Taint &amp; Rego</button>
+                <button type="button" class="side-tab" data-tab="inspector">Tier 2 Inspector</button>
+                <button type="button" class="side-tab" data-tab="scanner">Repo Risk Scan</button>
+                <button type="button" class="side-tab" data-tab="approvals">Step-Up HITL <span class="tab-count hidden" id="approvals-badge">0</span></button>
+                <button type="button" class="side-tab" data-tab="broker">Token Broker</button>
+                <button type="button" class="side-tab" data-tab="canary">GhostTool Canary</button>
+                <button type="button" class="side-tab" data-tab="compliance">OWASP &amp; DPDP</button>
+                <button type="button" class="side-tab" data-tab="exporter">Signed Exporter</button>
+              </div>
             </nav>
 
             <div class="console-stage">
@@ -746,7 +657,10 @@
                 <div class="subcard">
                   <div class="card-head">
                     <span>Master OWASP ASI01&ndash;10, SOC 2, ISO 27001 &amp; India DPDP 2025 Matrix</span>
-                    <input type="search" id="compliance-search" class="inline-search" placeholder="Search ASI01, DPDP, SOC 2..." />
+                    <div class="card-head-tools">
+                      <button type="button" class="btn-ghost-sm" id="btn-verify-schema">View Raw Schema</button>
+                      <input type="search" id="compliance-search" class="inline-search" placeholder="Search ASI01, DPDP, SOC 2..." />
+                    </div>
                   </div>
                   <p class="panel-explain">
                     This master JSON contract automatically maps every blocked or trapped agent event from
@@ -781,6 +695,10 @@
                       Generate tamper-proof, cryptographically signed evidence either for routine
                       auditors (OWASP / SOC 2 / ISO 27001 / DPDP) or mandatory 6-hour CERT-In filing.
                     </p>
+                    <div class="exporter-sla-strip">
+                      <span><strong>Triggered Controls:</strong> <span id="rail-controls">None (Baseline)</span></span>
+                      <span><strong>6-Hour CERT-In SLA:</strong> <strong class="text-lime" id="rail-sla">NO INCIDENTS</strong></span>
+                    </div>
                     <div class="mode-switch" role="group" aria-label="Export Mode">
                       <button type="button" class="mode-btn active" data-mode="AUDIT_DOSSIER">
                         Audit Dossier (OWASP / SOC 2 / DPDP)
@@ -832,26 +750,69 @@
     </section>
   </main>
 
-  <section class="cta-band">
-    <h2>Give agents room to work. <em>Keep control</em> of the boundary.</h2>
-    <a href="#console" class="btn-lime" data-jump-tab="overview">Open Workbench <span aria-hidden="true">&rarr;</span></a>
-  </section>
-
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-left">
         <span class="brand-wordmark-sm">INCEPTRIX 3.0 &mdash; AIRLOCK</span>
-        <span class="footer-muted">Security Policy, Identity &amp; Compliance Engineering Plane</span>
+        <span class="footer-muted">Runtime Security &amp; Audit Plane for AI Agents</span>
       </div>
       <div class="footer-links">
-        <span>policies/airlock_compliance.rego</span>
+        <button type="button" class="footer-link-btn" id="btn-open-demo-footer">Interactive Demo</button>
         <span>&middot;</span>
-        <span>contracts/compliance/owasp_asi_dpdp_mapping.json</span>
-        <span>&middot;</span>
-        <span>Apache-2.0</span>
+        <span>MIT License</span>
       </div>
     </div>
   </footer>
+
+  <!-- Interactive Visual Demo Modal -->
+  <dialog id="demo-modal" class="demo-modal" aria-labelledby="demo-story-title">
+    <div class="demo-shell">
+      <div class="demo-head">
+        <div class="demo-brand">
+          <span class="eb-dot"></span>
+          <span>AIRLOCK &middot; INTERACTIVE DEMO</span>
+        </div>
+        <div class="demo-steps-nav" role="tablist" aria-label="Demo Steps">
+          <button type="button" class="demo-step-pill active" data-demo-step="0"><span>1</span> Setup</button>
+          <button type="button" class="demo-step-pill" data-demo-step="1"><span>2</span> Unprotected</button>
+          <button type="button" class="demo-step-pill" data-demo-step="2"><span>3</span> Add Airlock</button>
+          <button type="button" class="demo-step-pill" data-demo-step="3"><span>4</span> Live Defense</button>
+          <button type="button" class="demo-step-pill" data-demo-step="4"><span>5</span> Signed Proof</button>
+        </div>
+        <button type="button" class="btn-ghost-sm" id="btn-close-demo" aria-label="Close Demo">Close &times;</button>
+      </div>
+
+      <div class="demo-body">
+        <div class="demo-visual-panel">
+          <div class="demo-status-pill" id="demo-status-pill">STEP 1 OF 5</div>
+          <div class="demo-canvas" id="demo-visual-stage" aria-live="polite"></div>
+          <div class="demo-stage-caption" id="demo-stage-caption"></div>
+        </div>
+
+        <div class="demo-story-panel">
+          <p class="demo-eyebrow" id="demo-story-eyebrow">STEP 1 &middot; THE SETUP</p>
+          <h2 class="demo-title" id="demo-story-title">Meet the AI Assistant</h2>
+          <p class="demo-lead" id="demo-story-body"></p>
+          <ul class="demo-points" id="demo-callout-list"></ul>
+
+          <div class="demo-action-row" id="demo-action-row"></div>
+
+          <details class="demo-tech-peek hidden" id="demo-tech-peek">
+            <summary>Peek at live backend response</summary>
+            <pre class="code-box demo-tech-code" id="demo-tech-output"></pre>
+          </details>
+        </div>
+      </div>
+
+      <div class="demo-foot">
+        <button type="button" class="btn-ghost-sm" id="btn-demo-prev">&larr; Previous</button>
+        <span class="demo-progress-label" id="demo-progress-label">Step 1 of 5</span>
+        <div class="demo-foot-right">
+          <button type="button" class="btn-lime btn-sm" id="btn-demo-next">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="schema-modal" class="spec-modal">
     <div class="modal-head">
