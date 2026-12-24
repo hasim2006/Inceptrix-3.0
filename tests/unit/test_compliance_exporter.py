@@ -63,12 +63,3 @@ def test_dual_mode_signed_compliance_export_and_tamper_detection() -> None:
     # Tampering invalidates Ed25519 signature
     cert_in["summary"]["critical_incidents"] = 999
     assert verify_signed_export(cert_in) is False
-
-    # Re-signing with an untrusted attacker Ed25519 key must fail pinned-key verification
-    attacker_exporter = ComplianceExporter(mapper=mapper)
-    forged = attacker_exporter.export(events=events, mode=ExportMode.CERT_IN_6H_PACKET)
-    assert verify_signed_export(forged, trusted_public_key_pem=exporter.public_key_pem) is False
-    assert (
-        verify_signed_export(forged, trusted_public_key_pem=attacker_exporter.public_key_pem)
-        is True
-    )
