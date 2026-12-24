@@ -2,7 +2,7 @@
 
 **Project:** INCEPTRIX 3.0 — Airlock  
 **Project License:** Apache License 2.0  
-**Purpose:** Disclosure of all third-party libraries, protocol standards, regulatory references, and external assets used in this repository.
+**Purpose:** Mandatory competition disclosure of all third-party libraries, protocol standards, regulatory references, and external assets used in this repository.
 
 ---
 
@@ -18,15 +18,12 @@
 | `PyJWT` | MIT | RFC 9068/8693 JWT capability token encoding and verification |
 | `cryptography` | Apache-2.0 / BSD-3-Clause | Ed25519 digital signatures & SHA-256 hash chaining for compliance exports |
 | `jsonschema` | MIT | Validation of telemetry and compliance export JSON schemas |
+| `typer` | MIT | CLI commands (`serve`, `pin`, `monitor`, `benchmark`) |
 | `rich` | MIT | Terminal telemetry monitor UI |
 | `sse-starlette` | BSD-3-Clause | Server-Sent Events stream for telemetry |
 | `websockets` | BSD-3-Clause | WebSocket telemetry streaming |
-| `numpy` | BSD-3-Clause | Tensor tokenization and feature array construction |
-| `onnxruntime` | MIT | Local INT8-quantized ONNX CPU inference (`models/airlock_tier2_int8.onnx`) |
-| `typer` | MIT | CLI commands (`serve`, `proxy-stdio`, `wrap`, `pin`, `scan`, `eval`, `sandbox-check`, `monitor`, `benchmark`) |
-| `pytest` (dev) | MIT | Unit, integration, and eval harness test runner |
+| `pytest` (dev) | MIT | Unit and integration test runner |
 | `flake8` / `ruff` (dev) | MIT | Static linting and formatting checks |
-| `torch` / `onnx` / `onnxscript` (build-time) | BSD-3-Clause / Apache-2.0 / MIT | Offline training, export, and dynamic INT8 quantization (`model_builder.py`) |
 
 ---
 
@@ -50,8 +47,8 @@
 
 | Asset | Source / License | Usage |
 | --- | --- | --- |
-| Web Crypto API (`SubtleCrypto`) | W3C Browser Standard (built-in) | Client-side SHA-256 hash chaining & cryptographic verification support |
-| Self-hosted Fonts (`Inter`, `Space Grotesk`, `Instrument Serif`, `JetBrains Mono`) | SIL Open Font License 1.1 (`web/fonts/*.woff2`) | Local typography in `web/index.html` and `web/styles.css` |
-| Inline Geometric SVG Icons | Original authored assets for Airlock (Apache-2.0) | Navigation, pillar icons, and architectural visualization |
+| Web Crypto API (`SubtleCrypto`) | W3C Browser Standard (built-in) | Client-side SHA-256 hash chaining & ECDSA P-256 compliance signature verification |
+| Google Fonts (`Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`) | SIL Open Font License 1.1 (loaded progressively with local system font fallbacks) | Typography in `web/index.html` |
+| Inline Geometric SVG Icons | Original authored assets for Airlock (Apache-2.0) | Navigation, pillar icons, and architectural core visualization |
 
 No proprietary datasets, closed-source SDKs, or unattributed third-party source code are bundled in this repository.
