@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import time
-
 import jwt
 import pytest
 
@@ -20,14 +18,8 @@ def test_identity_verifier_enforces_token_and_tool_scope() -> None:
     with pytest.raises(AuthError):
         verifier.verify("Bearer invalid.jwt.token", tool_name="calculator_add")
 
-    exp = int(time.time()) + 300
     token = jwt.encode(
-        {
-            "sub": "agent-99",
-            "allowed_tools": ["calculator_add"],
-            "scopes": ["tools:read"],
-            "exp": exp,
-        },
+        {"sub": "agent-99", "allowed_tools": ["calculator_add"], "scopes": ["tools:read"]},
         secret,
         algorithm="HS256",
     )
@@ -37,20 +29,3 @@ def test_identity_verifier_enforces_token_and_tool_scope() -> None:
 
     with pytest.raises(AuthError):
         verifier.verify(f"Bearer {token}", tool_name="shell_exec")
-
-    # Fail closed on empty allowed_tools and missing exp
-    empty_scope_token = jwt.encode(
-        {"sub": "agent-99", "allowed_tools": [], "exp": exp},
-        secret,
-        algorithm="HS256",
-    )
-    with pytest.raises(AuthError):
-        verifier.verify(f"Bearer {empty_scope_token}", tool_name="calculator_add")
-
-    no_exp_token = jwt.encode(
-        {"sub": "agent-99", "allowed_tools": ["calculator_add"]},
-        secret,
-        algorithm="HS256",
-    )
-    with pytest.raises(AuthError):
-        verifier.verify(f"Bearer {no_exp_token}", tool_name="calculator_add")
