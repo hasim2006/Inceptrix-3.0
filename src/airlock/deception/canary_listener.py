@@ -65,11 +65,6 @@ class GhostCanaryListener:
         self._alerts: list[CanaryTripwireAlert] = []
         self._lock = Lock()
 
-    @property
-    def has_canaries(self) -> bool:
-        """Fast check whether any canary tokens are registered."""
-        return bool(self._registry)
-
     def mint_canary(
         self,
         agent_id: str,
@@ -78,16 +73,11 @@ class GhostCanaryListener:
         session_id: str | None = None,
         context_seed: str = "",
     ) -> CanaryRecord:
-        """Mint a watermarked canary honey-token and register it for tracking."""
-        clean_agent = agent_id.strip()
-        clean_tool = tool_name.strip()
-        if not clean_agent or not clean_tool:
-            raise ValueError("agent_id and tool_name must be non-empty")
-
+        """Mint a deterministic, watermarked canary honey-token and register it for tracking."""
         fam = family.lower()
         prefix = self.PREFIX_MAP.get(fam, "AIRLOCK-DECOY")
         sess = session_id or f"sess-{uuid.uuid4().hex[:8]}"
-        seed = f"{clean_agent}:{clean_tool}:{sess}:{context_seed}:{uuid.uuid4().hex[:6]}"
+        seed = f"{agent_id}:{tool_name}:{sess}:{context_seed}:{uuid.uuid4().hex[:6]}"
         digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
         canary_id = f"cnr-{digest[:10]}"
         token_value = f"{prefix}-{digest[:12].upper()}"
@@ -96,8 +86,8 @@ class GhostCanaryListener:
             canary_id=canary_id,
             token_value=token_value,
             family=fam,
-            agent_id=clean_agent,
-            tool_name=clean_tool,
+            agent_id=agent_id,
+            tool_name=tool_name,
             session_id=sess,
             issued_at=_utc_now_iso(),
             fingerprint_sha256=digest,
@@ -106,33 +96,6 @@ class GhostCanaryListener:
             self._registry[token_value] = record
         return record
 
-    def register_external_canary(
-        self,
-        token_value: str,
-        agent_id: str,
-        tool_name: str,
-        family: str = "secret",
-        session_id: str | None = None,
-    ) -> CanaryRecord:
-        """Register an existing decoy token (e.g. from GhostToolRouter) for tripwire tracking."""
-        with self._lock:
-            existing = self._registry.get(token_value)
-            if existing is not None:
-                return existing
-            digest = hashlib.sha256(token_value.encode("utf-8")).hexdigest()
-            record = CanaryRecord(
-                canary_id=f"cnr-{digest[:10]}",
-                token_value=token_value,
-                family=family.lower(),
-                agent_id=agent_id,
-                tool_name=tool_name,
-                session_id=session_id or f"ghost-{digest[:8]}",
-                issued_at=_utc_now_iso(),
-                fingerprint_sha256=digest,
-            )
-            self._registry[token_value] = record
-            return record
-
     def scan_payload(
         self,
         payload: Any,
@@ -140,13 +103,10 @@ class GhostCanaryListener:
         observed_channel: str = "mcp_outbound_call",
     ) -> list[CanaryTripwireAlert]:
         """Inspect arbitrary JSON/string payloads for any registered canary honey-token."""
-        if not self._registry:
-            return []
-
         serialized = (
             payload
             if isinstance(payload, str)
-            else json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+            else json.dumps(payload, sort_keys=True, ensure_ascii=False)
         )
         triggered: list[CanaryTripwireAlert] = []
 
@@ -176,9 +136,3 @@ class GhostCanaryListener:
         """Return all recorded tripwire alerts."""
         with self._lock:
             return [a.to_dict() for a in self._alerts]
-
-    def clear(self) -> None:
-        """Clear registered canaries and recorded alerts."""
-        with self._lock:
-            self._registry.clear()
-            self._alerts.clear()
