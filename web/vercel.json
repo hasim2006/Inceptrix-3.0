@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": ".",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/healthz", "destination": "https://airlock-runtime-7h78.onrender.com/healthz" },
+    { "source": "/ready", "destination": "https://airlock-runtime-7h78.onrender.com/ready" },
+    { "source": "/mcp", "destination": "https://airlock-runtime-7h78.onrender.com/mcp" },
+    { "source": "/score", "destination": "https://airlock-runtime-7h78.onrender.com/score" },
+    { "source": "/v1/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/v1/$1" },
+    { "source": "/api/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/api/$1" },
+    { "source": "/telemetry/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/telemetry/$1" },
+    { "source": "/events/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/events/$1" },
+    { "source": "/registry/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/registry/$1" },
+    { "source": "/taint/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/taint/$1" },
+    { "source": "/isolation/(.*)", "destination": "https://airlock-runtime-7h78.onrender.com/isolation/$1" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}

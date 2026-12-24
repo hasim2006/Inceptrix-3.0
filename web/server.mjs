@@ -230,7 +230,12 @@ function verifySameOrigin(req) {
     try {
       const originUrl = new URL(req.headers.origin);
       const reqHost = req.headers.host || `${HOST}:${PORT}`;
-      if (originUrl.host !== reqHost) {
+      const fwdHost = String(req.headers["x-forwarded-host"] || "").split(",")[0].trim();
+      const trustedVercel =
+        originUrl.protocol === "https:" &&
+        originUrl.host.endsWith(".vercel.app") &&
+        fwdHost === originUrl.host;
+      if (originUrl.host !== reqHost && !trustedVercel) {
         throw new HttpError(403, "CSRF_ORIGIN_MISMATCH", "Cross-origin mutating request rejected.");
       }
     } catch (err) {
