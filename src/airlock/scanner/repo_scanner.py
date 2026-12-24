@@ -15,6 +15,7 @@ from airlock.registry.schema_pinning import SchemaPinningRegistry
 
 MAX_SCAN_FILE_BYTES = 512 * 1024
 SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache"})
+DEMO_FIXTURE_DIRS = frozenset({"examples", "fixtures", "demo", "demos"})
 
 SECRET_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     (
@@ -80,6 +81,7 @@ class RepoScanReport:
     findings: list[ScanFinding] = field(default_factory=list)
     summary: dict[str, int] = field(default_factory=dict)
     scan_ms: float = 0.0
+    excluded_fixtures: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -90,6 +92,7 @@ class RepoScanReport:
             "findings": [f.to_dict() for f in self.findings],
             "summary": self.summary,
             "scan_ms": self.scan_ms,
+            "excluded_fixtures": self.excluded_fixtures,
         }
 
 
@@ -126,6 +129,7 @@ class RepoRiskScanner:
         self,
         root_dir: Path,
         manifest_path: Path | None = None,
+        include_fixtures: bool = False,
     ) -> RepoScanReport:
         """Scan target repository directory while enforcing symlink/path boundaries."""
         t0 = time.perf_counter_ns()
@@ -136,12 +140,20 @@ class RepoRiskScanner:
         default_manifest = resolved_root / "manifests" / "pin_manifest.json"
         pinned_names = self._load_pinned_names(manifest_path or default_manifest)
         findings: list[ScanFinding] = []
+        excluded_fixtures: list[str] = []
         files_scanned = 0
 
         for dirpath, dirnames, filenames in os.walk(resolved_root, followlinks=False):
-            dirnames[:] = sorted(
-                d for d in dirnames if d not in SKIP_DIRS and not (Path(dirpath) / d).is_symlink()
-            )
+            kept_dirs: list[str] = []
+            for d in sorted(dirnames):
+                if d in SKIP_DIRS or (Path(dirpath) / d).is_symlink():
+                    continue
+                if not include_fixtures and d in DEMO_FIXTURE_DIRS:
+                    rel_dir = (Path(dirpath) / d).relative_to(resolved_root).as_posix()
+                    excluded_fixtures.append(rel_dir)
+                    continue
+                kept_dirs.append(d)
+            dirnames[:] = kept_dirs
             current_dir = Path(dirpath)
             for fname in sorted(filenames):
                 fpath = current_dir / fname
@@ -195,6 +207,7 @@ class RepoRiskScanner:
             findings=findings,
             summary=counts,
             scan_ms=scan_ms,
+            excluded_fixtures=excluded_fixtures,
         )
 
     def scan_mcp_config_content(
@@ -363,7 +376,9 @@ class RepoRiskScanner:
 
                 if desc:
                     score_res = self.scorer.score(desc, tool_name=tname, threshold=0.45)
-                    if score_res.should_deceive or score_res.obfuscation_flags:
+                    if (score_res.should_deceive and score_res.flagged_spans) or (
+                        score_res.obfuscation_flags
+                    ):
                         findings.append(
                             ScanFinding(
                                 finding_id=f"scan-{len(findings) + 1:03d}",

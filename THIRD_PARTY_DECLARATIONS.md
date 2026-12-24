@@ -22,11 +22,11 @@
 | `sse-starlette` | BSD-3-Clause | Server-Sent Events stream for telemetry |
 | `websockets` | BSD-3-Clause | WebSocket telemetry streaming |
 | `numpy` | BSD-3-Clause | Tensor tokenization and feature array construction |
-| `onnxruntime` | MIT | Local INT8-quantized ONNX CPU inference (`models/airlock_tier2_int8.onnx`) |
+| `onnxruntime` | MIT | Local CPU inference for compact ~283 KB dynamic-INT8 hashed-feature 1D-CNN (`models/airlock_tier2_int8.onnx`, trained on synthetic corpus) |
 | `typer` | MIT | CLI commands (`serve`, `proxy-stdio`, `wrap`, `pin`, `scan`, `eval`, `sandbox-check`, `monitor`, `benchmark`) |
 | `pytest` (dev) | MIT | Unit, integration, and eval harness test runner |
 | `flake8` / `ruff` (dev) | MIT | Static linting and formatting checks |
-| `torch` / `onnx` / `onnxscript` (build-time) | BSD-3-Clause / Apache-2.0 / MIT | Offline training, export, and dynamic INT8 quantization (`model_builder.py`) |
+| `torch` / `onnx` / `onnxscript` (build-time) | BSD-3-Clause / Apache-2.0 / MIT | Offline training, export, and dynamic INT8 quantization of `AirlockRiskNet` (`model_builder.py`) |
 
 ---
 

@@ -73,6 +73,10 @@ class TelemetryEvent(BaseModel):
     reason: str = ""
     ghost_tool_used: bool = False
     onnx_score: float | None = None
+    risk_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    inference_ms: float | None = Field(default=None, ge=0.0)
+    obfuscation_flags: list[str] = Field(default_factory=list)
+    flagged_spans: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class OnnxEvalRequest(BaseModel):

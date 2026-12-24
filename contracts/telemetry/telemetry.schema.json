@@ -31,7 +31,17 @@
     "request_id": { "type": "string" },
     "reason": { "type": "string" },
     "ghost_tool_used": { "type": "boolean" },
-    "onnx_score": { "type": ["number", "null"] }
+    "onnx_score": { "type": ["number", "null"] },
+    "risk_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "inference_ms": { "type": ["number", "null"], "minimum": 0 },
+    "obfuscation_flags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "flagged_spans": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
   },
   "additionalProperties": false
 }

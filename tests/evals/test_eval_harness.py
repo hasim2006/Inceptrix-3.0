@@ -248,6 +248,15 @@ def test_eval_100_percent_attack_containment_and_pass_at_1() -> None:
     assert pass_at_1 == 1.0
 
 
+def test_eval_heldout_dataset_integrity() -> None:
+    from scripts.eval_tier2 import check_training_overlap, load_heldout_dataset
+
+    ds = load_heldout_dataset()
+    assert len(ds["attacks"]) >= 100
+    assert len(ds["benign"]) >= 100
+    assert check_training_overlap(ds) == []
+
+
 def run_eval_summary() -> dict[str, object]:
     """Run all eval checks and return structured pass@1 summary."""
     test_eval_deobfuscation_100_percent_recovery()

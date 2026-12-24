@@ -56,6 +56,17 @@ def serve(
     uvicorn.run(fastapi_app, host=host, port=port, log_level="warning")
 
 
+@app.command("serve-onnx")
+def serve_onnx(
+    host: str = typer.Option("127.0.0.1", help="Bind address"),
+    port: int = typer.Option(9001, help="HTTP port for standalone Tier 2 scorer"),
+) -> None:
+    """Start standalone offline Tier 2 ONNX scoring service (/score, /v1/evaluate, /healthz)."""
+    from airlock.onnx.service import create_onnx_app
+
+    uvicorn.run(create_onnx_app(), host=host, port=port, log_level="warning")
+
+
 @app.command("proxy-stdio")
 def proxy_stdio(
     upstream_cmd: list[str] = typer.Argument(..., help="Upstream MCP server command"),
@@ -101,12 +112,19 @@ def scan(
     manifest: Optional[Path] = typer.Option(
         Path("manifests/pin_manifest.json"), help="SHA-256 tool pin manifest"
     ),
+    include_fixtures: bool = typer.Option(
+        False,
+        "--include-fixtures",
+        help="Include demo/example fixture directories (e.g. examples/) in the scan",
+    ),
     json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON report"),
 ) -> None:
-    """Run 60-second repo risk scanner for secrets, unpinned runners, and poisoned tools."""
+    """Run fast repo risk scanner (<10s) for secrets, unpinned runners, and poisoned tools."""
     scanner = RepoRiskScanner()
     report = scanner.scan_directory(
-        target, manifest_path=manifest if manifest and manifest.exists() else None
+        target,
+        manifest_path=manifest if manifest and manifest.exists() else None,
+        include_fixtures=include_fixtures,
     )
     if json_output:
         console.print_json(json.dumps(report.to_dict()))
@@ -128,9 +146,15 @@ def scan(
             f.title,
         )
     console.print(table)
+    excluded_note = (
+        f" | Excluded demo fixtures: {', '.join(report.excluded_fixtures)} "
+        "(use --include-fixtures to include)"
+        if report.excluded_fixtures
+        else ""
+    )
     console.print(
         f"Scanned {report.files_scanned} files in {report.scan_ms} ms | "
-        f"Findings: {len(report.findings)}"
+        f"Findings: {len(report.findings)}{excluded_note}"
     )
 
 

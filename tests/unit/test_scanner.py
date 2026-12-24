@@ -158,3 +158,24 @@ def test_cli_scan_and_eval_commands() -> None:
     eval_payload = json.loads(eval_res.stdout)
     assert eval_payload["passed"] == eval_payload["total"]
     assert eval_payload["pass_at_1"] == 1.0
+
+
+def test_scanner_excludes_demo_fixtures_by_default_and_supports_flag() -> None:
+    runner = CliRunner()
+    default_res = runner.invoke(cli_app, ["scan", str(ROOT), "--json"])
+    assert default_res.exit_code == 0
+    default_payload = json.loads(default_res.stdout)
+    assert default_payload["risk_score"] == 0
+    assert default_payload["risk_level"] == "LOW"
+    assert "examples" in default_payload["excluded_fixtures"]
+    assert default_payload["scan_ms"] < 10_000.0
+
+    with_fixtures = runner.invoke(
+        cli_app, ["scan", str(ROOT), "--include-fixtures", "--json"]
+    )
+    assert with_fixtures.exit_code == 0
+    inc_payload = json.loads(with_fixtures.stdout)
+    assert inc_payload["excluded_fixtures"] == []
+    assert inc_payload["risk_score"] > 0
+    assert any(f["file_path"].startswith("examples/") for f in inc_payload["findings"])
+    assert inc_payload["scan_ms"] < 10_000.0

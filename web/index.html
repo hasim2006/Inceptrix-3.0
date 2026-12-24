@@ -198,6 +198,10 @@
               <dt>Latency</dt><dd id="ops-latency">&mdash;</dd>
               <dt>Agent</dt><dd id="ops-agent">&mdash;</dd>
               <dt>Control</dt><dd id="ops-control">&mdash;</dd>
+              <dt>Risk Score</dt><dd id="ops-risk-score">&mdash;</dd>
+              <dt>Inference</dt><dd id="ops-inference-ms">&mdash;</dd>
+              <dt>Obfuscation</dt><dd id="ops-obf-flags">&mdash;</dd>
+              <dt>Flagged Spans</dt><dd id="ops-flagged-spans">&mdash;</dd>
             </dl>
           </aside>
         </div>
@@ -280,9 +284,32 @@
               <span class="console-sub">SECURITY POLICY, IDENTITY &amp; COMPLIANCE WORKBENCH</span>
             </div>
             <div class="console-status">
+              <div class="victim-toggle-wrap" title="Scoped strictly to the local Victim Stack demo harness">
+                <span class="victim-scope-tag">Victim Stack</span>
+                <button
+                  type="button"
+                  class="protection-toggle is-on"
+                  id="btn-victim-protection"
+                  role="switch"
+                  aria-checked="true"
+                >
+                  <span class="pt-dot" aria-hidden="true"></span>
+                  <span id="victim-protection-label">Protection: ON</span>
+                </button>
+                <button type="button" class="btn-ghost-sm" id="btn-run-victim-stack">
+                  Run 3-Vector Demo
+                </button>
+              </div>
               <span class="dot-lime"></span>
               <span id="console-health-label">Connecting...</span>
             </div>
+          </div>
+
+          <div class="victim-banner is-on" id="victim-status-banner">
+            <span class="victim-banner-state" id="victim-banner-state">PROTECTED (AIRLOCK ON)</span>
+            <span class="victim-banner-detail" id="victim-banner-detail">
+              Scope: Local Victim Stack only. Toggle OFF to compare against the unguarded stack.
+            </span>
           </div>
 
           <div class="console-body">
@@ -304,71 +331,24 @@
                 <div class="overview-split">
                   <div class="graph-card">
                     <div class="card-head">
-                      <span>How Airlock Adjudicates Every Agent Action</span>
-                      <span class="mono-badge" id="overview-agent-state">STATE: CLEAN</span>
+                      <span>Live Causal Attack Graph (Source &rarr; Taint &rarr; Tool &rarr; Decision &rarr; Sink)</span>
+                      <div class="graph-badges">
+                        <span class="mono-badge" id="ws-stream-badge">WS: CONNECTING</span>
+                        <span class="mono-badge" id="overview-agent-state">STATE: CLEAN</span>
+                      </div>
                     </div>
-                    <svg class="attack-graph-svg" viewBox="0 0 460 212" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <defs>
-                        <marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                          <path d="M0,0 L6,3 L0,6 Z" fill="#64b1ff"/>
-                        </marker>
-                        <marker id="arrowLime" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                          <path d="M0,0 L6,3 L0,6 Z" fill="#847de0"/>
-                        </marker>
-                        <marker id="arrowWarn" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                          <path d="M0,0 L6,3 L0,6 Z" fill="#ffb454"/>
-                        </marker>
-                      </defs>
-                      <path id="dag-edge-in-1" d="M84 106 L138 56" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-in-2" d="M84 106 L138 156" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-mid-1" d="M234 56 L278 106" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-mid-2" d="M234 156 L278 106" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-allow" d="M354 90 L382 38" stroke="rgba(100, 177, 255, 0.45)" stroke-width="1.4" marker-end="url(#arrowBlue)"/>
-                      <path id="dag-edge-approval" d="M354 106 L382 106" stroke="rgba(255, 180, 84, 0.35)" stroke-width="1.4" marker-end="url(#arrowWarn)"/>
-                      <path id="dag-edge-ghost" d="M354 122 L382 174" stroke="rgba(132, 125, 224, 0.55)" stroke-width="1.5" marker-end="url(#arrowLime)"/>
-
-                      <g>
-                        <rect id="dag-node-agent" x="10" y="84" width="74" height="44" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
-                        <text x="47" y="103" text-anchor="middle" fill="#e8eeff" font-size="10" font-weight="600">AI Agent</text>
-                        <text x="47" y="117" text-anchor="middle" fill="#7c95b8" font-size="8" id="dag-agent-sub">Requests Tool</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-proxy" x="138" y="33" width="96" height="46" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
-                        <text x="186" y="53" text-anchor="middle" fill="#e8eeff" font-size="9.5" font-weight="600">MCP Proxy</text>
-                        <text x="186" y="67" text-anchor="middle" fill="#64b1ff" font-size="8">Token &amp; Schema</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-policy" x="138" y="133" width="96" height="46" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.35)"/>
-                        <text x="186" y="153" text-anchor="middle" fill="#e8eeff" font-size="9.5" font-weight="600">Normalizer / Taint</text>
-                        <text x="186" y="167" text-anchor="middle" fill="#64b1ff" font-size="8" id="dag-policy-sub">Tier 2 + Rego</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-decision" x="278" y="84" width="76" height="44" rx="8" fill="#101c2e" stroke="#64b1ff"/>
-                        <text x="316" y="103" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="600">Decision</text>
-                        <text x="316" y="117" text-anchor="middle" fill="#847de0" font-size="8.5" id="graph-decision-label">ALLOW</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-real" x="382" y="16" width="70" height="42" rx="8" fill="#0b1724" stroke="rgba(120, 186, 255, 0.28)"/>
-                        <text x="417" y="34" text-anchor="middle" fill="#dce9fa" font-size="9" font-weight="600">Real Tool</text>
-                        <text x="417" y="47" text-anchor="middle" fill="#7c95b8" font-size="8">If Safe</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-approval" x="382" y="84" width="70" height="44" rx="8" fill="#0b1724" stroke="rgba(255, 180, 84, 0.28)"/>
-                        <text x="417" y="103" text-anchor="middle" fill="#ffb454" font-size="9" font-weight="600">Step-Up</text>
-                        <text x="417" y="116" text-anchor="middle" fill="#7c95b8" font-size="8" id="dag-approval-sub">HITL Gate</text>
-                      </g>
-
-                      <g>
-                        <rect id="dag-node-ghost" x="382" y="152" width="70" height="44" rx="8" fill="rgba(132, 125, 224, 0.08)" stroke="#847de0"/>
-                        <text x="417" y="171" text-anchor="middle" fill="#847de0" font-size="9" font-weight="600">GhostTool</text>
-                        <text x="417" y="184" text-anchor="middle" fill="#d4e89b" font-size="8">Canary Decoy</text>
-                      </g>
-                    </svg>
+                    <svg
+                      id="causal-graph-svg"
+                      class="attack-graph-svg"
+                      viewBox="0 0 640 164"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      role="img"
+                      aria-label="Live causal chain graph for selected telemetry event"
+                    ></svg>
+                    <div class="causal-caption" id="causal-graph-caption">
+                      Waiting for live telemetry over /ws/telemetry (no mock data shown).
+                    </div>
                   </div>
 
                   <div class="kpi-column">
@@ -387,6 +367,19 @@
                       <div class="kpi-value"><span id="kpi-latency-num">0.00</span><span class="unit">ms</span></div>
                       <div class="kpi-meta">Sub-millisecond gate</div>
                     </div>
+                  </div>
+                </div>
+
+                <div class="log-card event-detail-card" id="event-detail-card">
+                  <div class="card-head">
+                    <span>Selected Event Detail &amp; Tier 2 Detection Signals</span>
+                    <span class="mono-badge" id="event-detail-id">NO EVENT SELECTED</span>
+                  </div>
+                  <div class="event-detail-body" id="event-detail-body">
+                    <p class="text-muted-sm">
+                      Click any telemetry row below (or trigger an attack scenario) to inspect its
+                      causal chain, risk_score, inference_ms, obfuscation_flags, and flagged_spans.
+                    </p>
                   </div>
                 </div>
 

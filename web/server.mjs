@@ -3,16 +3,53 @@ import net from "node:net";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { execFile } from "node:child_process";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = fs.realpathSync(path.resolve(__dirname));
+const REPO_ROOT = path.resolve(WEB_DIR, "..");
 const PORT = Number(process.env.PORT || process.env.AIRLOCK_WEB_PORT || 4173);
 const HOST = process.env.AIRLOCK_WEB_HOST || "127.0.0.1";
 const API_URL = resolveApiUrl(
   process.env.AIRLOCK_API_URL || process.env.AIRLOCK_BACKEND_URL || "http://127.0.0.1:8080"
 );
+
+// Local-only toggle scoped strictly to the bundled Victim Stack demo harness.
+let victimProtectionEnabled = true;
+let lastVictimRun = null;
+
+function resolvePythonBin() {
+  const venvPy = path.join(REPO_ROOT, ".venv", "bin", "python");
+  if (fs.existsSync(venvPy)) return venvPy;
+  const venvWin = path.join(REPO_ROOT, ".venv", "Scripts", "python.exe");
+  if (fs.existsSync(venvWin)) return venvWin;
+  return process.platform === "win32" ? "python" : "python3";
+}
+
+function runLocalVictimDemo(protectedMode) {
+  const script = protectedMode
+    ? path.join(REPO_ROOT, "scripts", "run_attack_protected.py")
+    : path.join(REPO_ROOT, "scripts", "run_attack_unguarded.py");
+  return new Promise((resolve, reject) => {
+    execFile(
+      resolvePythonBin(),
+      [script, "--json"],
+      { cwd: REPO_ROOT, timeout: 15_000, maxBuffer: 512 * 1024 },
+      (err, stdout, stderr) => {
+        if (err) {
+          return reject(new Error(stderr?.trim() || err.message));
+        }
+        try {
+          resolve(JSON.parse(stdout));
+        } catch {
+          reject(new Error("Victim stack script returned non-JSON output."));
+        }
+      }
+    );
+  });
+}
 
 const MAX_BODY_BYTES = 1_048_576; // 1 MiB strict payload cap
 
@@ -332,6 +369,85 @@ export function createWebServer() {
           );
         }
         return await handleHealthz(res, requestId);
+      }
+
+      if (cleanUrl === "/local/victim/status") {
+        if (req.method !== "GET") {
+          return sendJson(
+            res,
+            405,
+            { error: "METHOD_NOT_ALLOWED", detail: "Allowed: GET", requestId },
+            requestId,
+            { Allow: "GET" }
+          );
+        }
+        return sendJson(
+          res,
+          200,
+          {
+            protection_enabled: victimProtectionEnabled,
+            scope: "local_victim_stack_only",
+            last_run: lastVictimRun,
+          },
+          requestId
+        );
+      }
+
+      if (cleanUrl === "/local/victim/protection") {
+        if (req.method !== "POST") {
+          return sendJson(
+            res,
+            405,
+            { error: "METHOD_NOT_ALLOWED", detail: "Allowed: POST", requestId },
+            requestId,
+            { Allow: "POST" }
+          );
+        }
+        const raw = await readJsonBodyBytes(req);
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.enabled !== "boolean") {
+          throw new HttpError(400, "INVALID_PARAM", "Field 'enabled' must be a boolean.");
+        }
+        victimProtectionEnabled = parsed.enabled;
+        return sendJson(
+          res,
+          200,
+          {
+            protection_enabled: victimProtectionEnabled,
+            scope: "local_victim_stack_only",
+            last_run: lastVictimRun,
+          },
+          requestId
+        );
+      }
+
+      if (cleanUrl === "/local/victim/run") {
+        if (req.method !== "POST") {
+          return sendJson(
+            res,
+            405,
+            { error: "METHOD_NOT_ALLOWED", detail: "Allowed: POST", requestId },
+            requestId,
+            { Allow: "POST" }
+          );
+        }
+        await readJsonBodyBytes(req);
+        const report = await runLocalVictimDemo(victimProtectionEnabled);
+        lastVictimRun = {
+          ran_at: new Date().toISOString(),
+          protection_enabled: victimProtectionEnabled,
+          report,
+        };
+        return sendJson(
+          res,
+          200,
+          {
+            protection_enabled: victimProtectionEnabled,
+            scope: "local_victim_stack_only",
+            last_run: lastVictimRun,
+          },
+          requestId
+        );
       }
 
       if (isProxyRoute(cleanUrl)) {
